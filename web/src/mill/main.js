@@ -8,6 +8,7 @@ import { MillAudio } from './audio.js';
 import { initSettings } from './settings.js';
 import { buildMakerspace } from './makerspace.js';
 import { createCinema } from './cinema.js';
+import { createGuides, GUIDES } from './guides.js';
 import { Electrical, buildCabinet, buildSchematic, FAULTS } from './electrical.js';
 
 const $ = id => document.getElementById(id);
@@ -16,7 +17,7 @@ const elec = new Electrical();
 m.elec = elec;
 const view = new MillView($('c'));
 const audio = new MillAudio();
-let fx = null, schem = null, cinema = null;
+let fx = null, schem = null, cinema = null, guides = null;
 
 // ------------------------------------------------------------------ programs
 const PROGRAMS = {
@@ -259,6 +260,7 @@ function renderLesson() {
   $('stepBar').style.width = `${(L.step / les.steps.length) * 100}%`;
   document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
   if (st?.hl) document.querySelectorAll(st.hl).forEach(e => e.classList.add('hl'));
+  guides?.show(st ? GUIDES[les.title]?.[L.step] || null : null);
 }
 function renderLessons() {
   const nav = $('lessons');
@@ -269,15 +271,24 @@ function renderLessons() {
   });
   [...nav.children].forEach((b, i) => { b.classList.toggle('cur', i === L.i); b.classList.toggle('done', L.done.has(i)); });
 }
+/** Step feedback: a check pop + soft two-note chime on success, a shake on a mistake. */
+function feedback(kind) {
+  const c = document.querySelector('.coach'); c.classList.remove('pop', 'shake'); void c.offsetWidth; c.classList.add(kind === 'ok' ? 'pop' : 'shake');
+  const ac = audio.ctx; if (!ac || !audio.on) return;
+  const notes = kind === 'ok' ? [880, 1318.5] : [220, 196];
+  notes.forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.09;
+    o.type = kind === 'ok' ? 'sine' : 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + 0.35);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.4); });
+}
 function tip(text, kind = 'warn') {
   const t = $('tip'); t.hidden = !text; t.textContent = text || ''; t.className = 'tip ' + kind;
 }
 function judge() {
   const les = LESSONS[L.i], st = les.steps[L.step];
   if (!st) return;
-  if (st.check) { const w = st.check(E); if (w && w !== L.tipShown) { L.tipShown = w; L.mistakes++; tip(w); if (st.restartOn && E.has(st.restartOn)) setTimeout(() => startLesson(L.i), 3500); return; } }
+  if (st.check) { const w = st.check(E); if (w && w !== L.tipShown) { L.tipShown = w; L.mistakes++; tip(w); feedback('bad'); if (st.restartOn && E.has(st.restartOn)) setTimeout(() => startLesson(L.i), 3500); return; } }
   if (st.done(E)) {
-    L.step++; L.ev = []; L.tipShown = null; tip(null);
+    L.step++; L.ev = []; L.tipShown = null; tip(null); feedback('ok');
     if (L.step >= les.steps.length) { L.done.add(L.i); renderLessons(); tip('Done. The next lesson is waiting on the left.', 'ok'); }
     renderLesson();
   }
@@ -588,6 +599,8 @@ function loop(now) {
   fx.update(dt, m);
   view.ms?.update(m, dt);
   cinema?.update(dt);
+  view.cinemaActive = !!cinema?.active;
+  if (guides) { document.querySelector('.guide')?.classList.toggle('off', view.cinemaActive); guides.update(dt); }
   if (schem && (loop.schT = (loop.schT || 0) + dt) > 0.1) { loop.schT = 0; elec.limits = Object.entries(view.internals.limits || {}).filter(([, v]) => v).map(([k]) => k); schem.update(m); $('elecSum').textContent = `Line ${(elec.lineCurrent || 0).toFixed(2)} A · 48 V ${elec.st.v48 ? 'ON' : 'off'} · C1 ${elec.st.c1 ? 'in' : 'out'}`; }
   if (view.toolObj && m.toolBroken && view.toolObj.userData.flutes) view.toolObj.userData.flutes.visible = false;
   heatT += dt;
@@ -735,6 +748,7 @@ async function boot() {
   cinema = createCinema(view, m, { onMode: () => syncMode(), save: (name, blob) => fetch(`${import.meta.env.BASE_URL}__render?name=${name}`, { method: 'POST', body: blob }).then(r => { if (!r.ok) throw 0; toast('Saved renders/' + name + '.png'); }).catch(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.png'; a.click(); }) });
   view.afterControls = () => { if (cinema.active) { view.camera.rotateZ(cinema.roll || 0); view.camera.rotateX(cinema.tilt || 0); } };
   buildCinemaUI();
+  guides = createGuides(view, m, document.querySelector('.view'));
   view.studioEnv = view.scene.environment;
   view.ms = buildMakerspace(view);
   setEnvironment(true);
