@@ -211,8 +211,9 @@ export function buildInternals(view) {
   const zg = new THREE.Mesh(new THREE.BoxGeometry(4 * MM, 180 * MM, 8 * MM), M.brass); zg.position.copy(v3(-80, 1287, 345)); add(R.Z, zg, '35780', 'Z-gib (tapered) + gib screws 35781', ZC, 'manual 10.2 #14, #15');
   // limit switches 31860 (home = + end of travel) and their dogs
   const ls = (parent, pos, rot, name, asm, src) => { const s = limitSwitch(); s.position.copy(pos); s.rotation.set(...rot); return add(parent, s, '31860', name, asm, src); };
-  I.LS2 = ls(R.Y, v3(-130, 885, 52), [0, 0, 0], 'X limit switch LS2', XY, 'manual 10.3 #1, schematic LS2');
-  const xdog = new THREE.Mesh(new THREE.BoxGeometry(14 * MM, 6 * MM, 6 * MM), M.steel); xdog.position.copy(v3(-130 + 127 - 12, 880, 60)); add(R.X, xdog, '35822', 'X-switch dog', XY, 'manual 10.3 #31');
+  // X homes to +X, which carries the table to the operator's left (world +x): the dog meets LS2 there
+  I.LS2 = ls(R.Y, v3(130, 885, 52), [0, 0, 0], 'X limit switch LS2', XY, 'manual 10.3 #1, schematic LS2');
+  const xdog = new THREE.Mesh(new THREE.BoxGeometry(14 * MM, 6 * MM, 6 * MM), M.steel); xdog.position.copy(v3(130 - 127 + 12, 880, 60)); add(R.X, xdog, '35822', 'X-switch dog', XY, 'manual 10.3 #31');
   I.LS1 = ls(R.fixed, v3(-60, 818, -15), [0, Math.PI / 2, 0], 'Y limit switch LS1', XY, 'manual 10.3 #1, schematic LS1');
   const ydog = new THREE.Mesh(new THREE.BoxGeometry(6 * MM, 6 * MM, 14 * MM), M.steel); ydog.position.copy(v3(-60, 812, -15 + 79.375 - 10)); add(R.Y, ydog, '35823', 'Y-switch dog', XY, 'manual 10.3 #32');
   I.LS3 = ls(R.fixed, v3(-62, 1405, 365), [0, 0, Math.PI / 2], 'Z upper limit switch LS3', ZC, 'manual 10.2 #1, schematic LS3');

@@ -4,6 +4,7 @@
 //  - helpers on the work: paper under the nose/tip, Z0 plane, centre crosshair, spindle rotation ring
 //  - auto-framing when a step's target is off-screen
 import * as THREE from 'three';
+import { TABLE_ARROWS } from './axes.js';
 
 const MM = 0.001;
 const LIME = new THREE.Color(0xd6ef6c), RED = new THREE.Color(0xff5a47);
@@ -129,10 +130,9 @@ export function createGuides(view, m, rootEl) {
         if (k === 'z-') { a.rotation.z = Math.PI; a.position.y += 0.14; }
       } else {
         view.tableFrame.add(a);
-        // the simulator moves the table toward world -x for +X and toward the operator (-z) for +Y
-        if (k === 'x+') { a.rotation.z = Math.PI / 2; a.position.set(0.06, 0.012, -0.085); }
-        if (k === 'x-') { a.rotation.z = -Math.PI / 2; a.position.set(-0.06, 0.012, -0.085); }
-        if (k === 'y+') { a.rotation.x = -Math.PI / 2; a.position.set(0.2, 0.012, -0.02); }
+        // manual 4.3.1: X+ moves the table to the operator's left, Y+ toward the operator
+        const t = TABLE_ARROWS[k];
+        if (t) { a.rotation.set(t.rx, 0, t.rz); a.position.set(...t.pos); }
       }
     }
     if (g.spin) { view.rig.Z.add(spin); const s = view.spAxis; spin.position.set(s.x, s.y - 0.01, s.z); spin.rotation.set(Math.PI / 2, 0, 0); spin.visible = true; }

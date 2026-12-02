@@ -67,6 +67,7 @@ export class Post {
     this.gtao.enabled = hi || q === 'balanced';
     this.dof.enabled = hi;
     this.bloom.enabled = q !== 'fast';
+    this.onQuality?.(q);
   }
   setSize(w, h) {
     this.composer.setPixelRatio(Math.min(this.scale, this.r.getPixelRatio() * this.scale / 1.25));

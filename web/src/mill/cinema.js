@@ -88,6 +88,18 @@ export function createCinema(view, m, opts = {}) {
   const RIGS = { locked: { pos: 0, rot: 0, f: 0 }, steadicam: { pos: 0.0025, rot: 0.003, f: 0.35 }, handheld: { pos: 0.006, rot: 0.009, f: 0.9 } };
   const C = { SHOTS, RIGS, active: null, t: 0, rigStyle: 'steadicam', letterbox: true, lens: true };
   let saved = null;
+  // the crew pulls covers: CAD panels between the lens and the subject are hidden for the shot
+  // (e.g. the cabinet's back cover sits 0.34 m in front of the cabinet camera and would black it out)
+  const PANELS = new Set(['cabinet', 'enclosure', 'stand', 'pan', 'glass', 'headcover']);
+  const pulled = new Map(), ray = new THREE.Raycaster();
+  let panelT = 0;
+  const restorePanels = () => { for (const [o, v] of pulled) o.visible = v; pulled.clear(); };
+  function pullPanels(sub) {
+    const cam = view.camera.position, dir = sub.clone().sub(cam), dist = dir.length();
+    ray.set(cam, dir.normalize()); ray.far = dist - 0.02;
+    const cands = view.meshes.filter(o => PANELS.has(o.userData.mat) && o.visible);
+    for (const h of ray.intersectObjects(cands, false)) if (!pulled.has(h.object)) { pulled.set(h.object, true); h.object.visible = false; }
+  }
   const dimmables = () => [view.look?.sun, view.look?.hemi, view.workLight, ...(view.ms?.areas || []), view.ms?.day].filter(Boolean);
   function apply(shot) {
     if (!saved) saved = {
@@ -95,6 +107,7 @@ export function createCinema(view, m, opts = {}) {
       man: post.dofManual, bloom: [post.bloom.strength, post.bloom.threshold], vig: post.grade.uniforms.uVig.value, mode: view.mode, lights: dimmables().map(l => [l, l.intensity]), env: sc.environmentIntensity, doors: view.doorGoal,
     };
     C.active = shot; C.t = 0;
+    restorePanels(); panelT = 0;
     if (view.mode !== shot.mode) { view.setMode(shot.mode); opts.onMode?.(); }
     if (shot.doors !== undefined) view.setDoors(shot.doors);
     view.follow = false; view.camGoal = null;
@@ -112,6 +125,7 @@ export function createCinema(view, m, opts = {}) {
   }
   function stop() {
     if (!saved) return;
+    restorePanels();
     view.camera.fov = saved.fov; view.camera.updateProjectionMatrix();
     view.renderer.toneMappingExposure = saved.exp; post.dof.enabled = saved.dof;
     post.dof.uniforms.aperture.value = saved.ap; post.dof.uniforms.maxblur.value = saved.mb; post.dofManual = saved.man;
@@ -144,6 +158,7 @@ export function createCinema(view, m, opts = {}) {
     lensPass.uniforms.uRes.value.set(view.renderer.domElement.width, view.renderer.domElement.height);
     C.roll = fbm(T * 0.8, 11.3) * R.rot * mag; C.tilt = fbm(T, 5.5) * R.rot * 0.6 * mag;
     view.camera.fov += (lens(s.fl) - view.camera.fov) * (C.snap ? 1 : Math.min(1, dt * 3)); view.camera.updateProjectionMatrix();
+    panelT -= dt; if (C.snap || panelT <= 0) { panelT = 0.5; pullPanels(sub); }
     C.snap = false;
     // rack focus: settle from 55 % of the subject distance onto it over ~1.5 s
     C.rackFrom = Math.max(0, (C.rackFrom ?? 0) - dt * 0.4);

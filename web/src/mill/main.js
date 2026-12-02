@@ -8,6 +8,7 @@ import { MillAudio } from './audio.js';
 import { initSettings } from './settings.js';
 import { buildMakerspace } from './makerspace.js';
 import { createCinema } from './cinema.js';
+import { createIsolate } from './isolate.js';
 import { createGuides, GUIDES } from './guides.js';
 import { Electrical, buildCabinet, buildSchematic, FAULTS } from './electrical.js';
 
@@ -17,7 +18,7 @@ const elec = new Electrical();
 m.elec = elec;
 const view = new MillView($('c'));
 const audio = new MillAudio();
-let fx = null, schem = null, cinema = null, guides = null;
+let fx = null, schem = null, cinema = null, guides = null, iso = null;
 
 // ------------------------------------------------------------------ programs
 const PROGRAMS = {
@@ -397,6 +398,7 @@ function bind() {
   document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { view.setMode(b.dataset.mode); syncMode(); });
   document.querySelectorAll('#cams button').forEach(b => b.onclick = () => setCam(b.dataset.cam));
   $('doors').onchange = e => view.setDoors(e.target.checked);
+  $('isolate').onchange = e => iso?.set(e.target.checked);
   $('plot').onchange = refreshBackplot;
   $('btnPrevL').onclick = () => startLesson(L.i - 1);
   $('btnNextL').onclick = () => startLesson(L.i + 1);
@@ -598,6 +600,7 @@ function loop(now) {
   view.pose(m, dt);
   fx.update(dt, m);
   view.ms?.update(m, dt);
+  iso?.update(dt);
   cinema?.update(dt);
   view.cinemaActive = !!cinema?.active;
   if (guides) { document.querySelector('.guide')?.classList.toggle('off', view.cinemaActive); guides.update(dt); }
@@ -670,7 +673,8 @@ function setEnvironment(ms) {
     sc.environmentIntensity = 0.55; L.hemi.intensity = 0.12;
   }
 }
-window.__setEnvironment = setEnvironment;
+// the settings "room" toggle leaves the isolated world first, so the two never fight over lights
+window.__setEnvironment = v => { if (iso?.active) { iso.set(false); $('isolate').checked = false; } setEnvironment(v); };
 
 // ---------------------------------------------------------------- cinema UI
 function buildCinemaUI() {
@@ -752,6 +756,7 @@ async function boot() {
   view.studioEnv = view.scene.environment;
   view.ms = buildMakerspace(view);
   setEnvironment(true);
+  iso = createIsolate(view, { restoreEnv: setEnvironment });
   initSettings(view, $('lookPanel'), $('btnLook'));
   view.cab = buildCabinet(view, elec);
   view.elec = { update: (mm, dt) => { elec.update(mm, dt); view.cab.update(mm, dt); } };
@@ -764,7 +769,7 @@ async function boot() {
   setCam('overview');
   syncMode();
   requestAnimationFrame(t => { last = t; loop(t); });
-  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial };
+  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial, iso };
 }
 $('btnBegin').onclick = () => { $('welcome').hidden = true; audio.start(); };
 boot();

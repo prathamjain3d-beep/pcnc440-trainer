@@ -2,6 +2,7 @@
 // physics: ejected tangentially from the cutting edge, bouncing off the stock,
 // table, enclosure walls and chip pan; chips resting on the table ride with it.
 import * as THREE from 'three';
+import { stockWorldX } from './axes.js';
 
 const N = 2400, NC = 1600, G = 9.81;
 
@@ -102,7 +103,7 @@ export class FX {
     // collision surfaces (world)
     const s = m.stock;
     const tf = v.tableFrame.getWorldPosition(this.tmpV.set(0, 0, 0)).clone();
-    const stockX0 = tf.x + s.x0 / 1000, stockX1 = stockX0 + s.size[0] / 1000;
+    const [stockX0, stockX1] = stockWorldX(tf.x, s);
     const stockZ0 = tf.z + s.y0 / 1000, stockZ1 = stockZ0 + s.size[1] / 1000;
     const tableX0 = tf.x - 0.229, tableX1 = tf.x + 0.229, tableZ0 = tf.z - 0.08, tableZ1 = tf.z + 0.08;
     const tableY = tf.y, panY = 0.664;

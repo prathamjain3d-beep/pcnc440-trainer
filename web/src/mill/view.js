@@ -11,6 +11,7 @@ import { SPEC } from './machine.js';
 import { Post } from './post.js';
 import { buildLook, applyWear } from './look.js';
 import { buildInternals } from './internals.js';
+import { rigOffsets, TABLE_SCALE_X } from './axes.js';
 
 const BASE = import.meta.env.BASE_URL;
 // CAD neutral pose: table-top centre and spindle axis (metres, from the STEP model)
@@ -304,6 +305,9 @@ export class MillView {
     this.clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0045);
     this.maps = makeMaps();
     this.makeMaterials();
+    // transmission re-renders the opaque scene (~+6 ms at 2.4K); the 'fast' preset trades it for plain alpha glass
+    this.post.onQuality = q => { const g = this.mats.glass, fast = q === 'fast';
+      g.transmission = fast ? 0 : 1; g.transparent = fast; g.opacity = fast ? 0.16 : 1; g.needsUpdate = true; };
     this.lights();
     this.rig = { X: new THREE.Group(), Y: new THREE.Group(), Z: new THREE.Group(), S: new THREE.Group(), ZB: new THREE.Group(), fixed: new THREE.Group() };
     this.root = new THREE.Group();
@@ -337,7 +341,11 @@ export class MillView {
       bellows:  std({ color: 0x141516, roughness: 0.7, metalness: 0.0, bumpMap: M.cast, bumpScale: 1.0 }),
       hardware: std({ color: 0xb8bbbe, roughness: 0.32, metalness: 1.0 }),
       handle:   std({ color: 0x1a1b1d, roughness: 0.5, metalness: 0.2 }),
-      glass:    sectionable(new THREE.MeshPhysicalMaterial({ color: 0xeaf2f6, roughness: 0.06, metalness: 0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false, roughnessMap: M.scratch, envMapIntensity: 1.4, clearcoat: 1 }), U),
+      // 6 mm polycarbonate: real transmission (refracts what is behind it), Fresnel reflections at full
+      // strength instead of being scaled down by opacity, and a faint blue-green body tint like the real sheet
+      glass:    sectionable(new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.03, roughnessMap: M.scratch,
+        transmission: 1, thickness: 0.006, ior: 1.585, specularIntensity: 1, attenuationColor: 0xd6ebe6, attenuationDistance: 0.12,
+        envMapIntensity: 1.5, side: THREE.DoubleSide, depthWrite: false }), U),
       // tooling / workholding
       holder:   std({ color: 0x2b2c2f, roughness: 0.3, metalness: 0.9 }),
       hss:      std({ color: 0xd2d4d6, roughness: 0.18, metalness: 1.0 }),
@@ -354,11 +362,12 @@ export class MillView {
       stand: { dust: 0.55, dirt: 0.85 }, pan: { dirt: 0.9, oil: 0.85 }, table: { oil: 0.95, dirt: 0.3 },
       steel: { oil: 0.45, smudge: 0.35 }, spindle: { dust: 0.5, dirt: 0.45 }, motor: { dust: 0.9, dirt: 0.4 },
       bellows: { dust: 0.6, dirt: 0.6, oil: 0.55 }, hardware: { dirt: 0.55, oil: 0.2 }, handle: { smudge: 1, dirt: 0.45 },
-      glass: { smudge: 0.35, dust: 0.3, dirt: 0.1 }, viseBody: { oil: 0.65, dirt: 0.4 }, viseGround: { oil: 0.75, smudge: 0.3 },
+      glass: { smudge: 0.24, dust: 0.2, dirt: 0.08 }, viseBody: { oil: 0.65, dirt: 0.4 }, viseGround: { oil: 0.75, smudge: 0.3 },
       holder: { oil: 0.5 }, hss: { oil: 0.3 }, carbide: { oil: 0.2 },
     };
     U.uWear = U.uWear || { value: 1 };
     for (const [k, w] of Object.entries(W)) applyWear(this.mats[k], { scale: 1, ...w }, U);
+    this.glassEdge = new THREE.LineBasicMaterial({ color: 0xd8efe9, transparent: true, opacity: 0.32, depthWrite: false });
     this.xray = new THREE.ShaderMaterial({ // fresnel glass for shells
       uniforms: { c: { value: new THREE.Color(0x8fd3ff) }, a: { value: 0.32 } },
       vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.0); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }',
@@ -438,8 +447,11 @@ export class MillView {
       this.doors.push({ piv, side, open: 0 });
     }
     this.doorOpen = 0; this.doorGoal = 0;
+    // a cut sheet catches light along its edges; that line is what tells the eye a clear panel is there
+    for (const o of this.meshes) if (o.userData.mat === 'glass') o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 35), this.glassEdge));
     // table-mounted things live in the X group, in table-frame mm
     this.tableFrame = new THREE.Group(); this.tableFrame.position.copy(TABLE0);
+    this.tableFrame.scale.x = TABLE_SCALE_X;   // work +X points to the operator's right (world -x)
     this.rig.X.add(this.tableFrame);
     this.toolMount = new THREE.Group(); this.toolMount.position.set(0, this.spAxis.y, 0);
     this.spPivot.add(this.toolMount);
@@ -498,9 +510,10 @@ export class MillView {
   /** Machine pose -> scene. */
   pose(m, dt) {
     const p = m.phys || m.pos;   // the iron, not the DRO
-    this.rig.Y.position.z = -(p.y + 79.375) * MM;
-    this.rig.X.position.x = -(p.x + 127) * MM;
-    this.rig.Z.position.y = (p.z - (-45)) * MM;
+    const o = rigOffsets(p);     // manual 4.3.1: X+ moves the table to the operator's left
+    this.rig.Y.position.z = o.z;
+    this.rig.X.position.x = o.x;
+    this.rig.Z.position.y = o.y;
     // bellows: between its fixed bottom and the head
     const h0 = this.zbTop - this.zbBottom;
     this.rig.ZB.scale.y = Math.max(0.15, (h0 + this.rig.Z.position.y) / h0);
