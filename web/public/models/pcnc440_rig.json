@@ -1,0 +1,802 @@
+{
+"NAUO172": {
+"part": "35607-6 FRONT FACIA",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO177": {
+"part": "35607-HINGE",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO178": {
+"part": "35607-HINGE",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO175": {
+"part": "35607-8 RIGHT DOOR",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO176": {
+"part": "35607-7 LEFT DOOR",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO100": {
+"part": "35607-2 SIDE PANEL",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO101": {
+"part": "35607-2 SIDE PANEL",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO102": {
+"part": "35607-1 LEG WELDMENT",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO103": {
+"part": "35607-1 LEG WELDMENT",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO104": {
+"part": "35607-1 LEG WELDMENT",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO105": {
+"part": "35607-1 LEG WELDMENT",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO106": {
+"part": "35607-5 LOWER SHELF",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO107": {
+"part": "35607-4 UPPER SHELF",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO108": {
+"part": "35607-3 REAR PANEL",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO109": {
+"part": "35607-9 STIFFENER",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO110": {
+"part": "35607-9 STIFFENER",
+"grp": "-",
+"mat": "stand"
+},
+"NAUO111": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO112": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO113": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO114": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO115": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO116": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO117": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO118": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO119": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO120": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO121": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO122": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO123": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO124": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO125": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO126": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO127": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO128": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO129": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO130": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO131": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO132": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO133": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO134": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO135": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO136": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO137": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO138": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO139": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO140": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO141": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO142": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO143": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO144": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO145": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO146": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO147": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO148": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO149": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO150": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO151": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO152": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO153": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO154": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO155": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO156": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO157": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO158": {
+"part": "35699 10-32 PHMS x .25Lg_90272A825",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO165": {
+"part": "latch-6",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO166": {
+"part": "latch-5",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO167": {
+"part": "latch-4",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO168": {
+"part": "latch-3",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO169": {
+"part": "latch-2",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO170": {
+"part": "latch-1",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO171": {
+"part": "latch-1",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO161": {
+"part": "36034 LEVELING FOOT M12 x 100",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO162": {
+"part": "36034 LEVELING FOOT M12 x 100",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO163": {
+"part": "36034 LEVELING FOOT M12 x 100",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO164": {
+"part": "36034 LEVELING FOOT M12 x 100",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO85": {
+"part": "440 TOP COVER 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO86": {
+"part": "440 TOP BLOCK 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO87": {
+"part": "440 TOP BLOCK 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO88": {
+"part": "440 TOP BLOCK 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO89": {
+"part": "440 TOP BLOCK 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO90": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO91": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO92": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO93": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO94": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO95": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO96": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO97": {
+"part": "91772A675 38-16 x 75 PHMS_91772A675",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO98": {
+"part": "440 TUB 052015",
+"grp": "-",
+"mat": "pan"
+},
+"NAUO73": {
+"part": "35466-XK440-01-001??",
+"grp": "-",
+"mat": "casting"
+},
+"NAUO74": {
+"part": "35466-XK440-01-002??",
+"grp": "Y",
+"mat": "casting"
+},
+"NAUO75": {
+"part": "35466-KX440-01-005???",
+"grp": "X",
+"mat": "table"
+},
+"NAUO76": {
+"part": "35466-XK440-01-006Y????",
+"grp": "-",
+"mat": "casting"
+},
+"NAUO77": {
+"part": "35466-XK440-01-007X????",
+"grp": "X",
+"mat": "casting"
+},
+"NAUO78": {
+"part": "35466-XK440-01-013???",
+"grp": "Y",
+"mat": "steel"
+},
+"NAUO79": {
+"part": "35466-XK440-01-010??",
+"grp": "X",
+"mat": "casting"
+},
+"NAUO80": {
+"part": "35466-X-Y?????",
+"grp": "X",
+"mat": "motor"
+},
+"NAUO81": {
+"part": "35466-X-Y?????",
+"grp": "-",
+"mat": "motor"
+},
+"NAUO82": {
+"part": "35466-XK440-01-014X????",
+"grp": "X",
+"mat": "steel"
+},
+"NAUO83": {
+"part": "35466-XK440-01-014X????",
+"grp": "X",
+"mat": "steel"
+},
+"NAUO84": {
+"part": "35466-XK440-01-018X???????",
+"grp": "X",
+"mat": "steel"
+},
+"NAUO66": {
+"part": "35466-04-001??",
+"grp": "-",
+"mat": "casting"
+},
+"NAUO67": {
+"part": "35466-04-008??",
+"grp": "-",
+"mat": "headcover"
+},
+"NAUO68": {
+"part": "35466-XK440-04-002Z????",
+"grp": "-",
+"mat": "casting"
+},
+"NAUO69": {
+"part": "35466-XK440-04-003???",
+"grp": "Z",
+"mat": "casting"
+},
+"NAUO70": {
+"part": "35466-Z?????",
+"grp": "-",
+"mat": "motor"
+},
+"NAUO71": {
+"part": "35466-????M10-35",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO72": {
+"part": "35466-06-004???????",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO64": {
+"part": "35466-XK440-02-001???",
+"grp": "Z",
+"mat": "casting"
+},
+"NAUO65": {
+"part": "35466-XK440-02-003?????",
+"grp": "Z",
+"mat": "casting"
+},
+"NAUO62": {
+"part": "35466-XK440-03-001????",
+"grp": "Z",
+"mat": "spindle"
+},
+"NAUO63": {
+"part": "35466-XK440-03-002??",
+"grp": "S",
+"mat": "steel"
+},
+"NAUO55": {
+"part": "35466-06-001???",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO56": {
+"part": "35466-06-002??",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO57": {
+"part": "35466-06-003?????",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO58": {
+"part": "35466-06-007DB25???",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO59": {
+"part": "35466-06-006??",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO60": {
+"part": "35466-06-006??",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO61": {
+"part": "35466-06-006??",
+"grp": "-",
+"mat": "cabinet"
+},
+"NAUO44": {
+"part": "35466-PCNC 440 FRONT Y-AXIS WAYCOVER",
+"grp": "Y",
+"mat": "bellows"
+},
+"NAUO45": {
+"part": "35466-PCNC 440 REAR Y-AXIS WAYCOVER",
+"grp": "Y",
+"mat": "bellows"
+},
+"NAUO46": {
+"part": "35466-PCNC 440 Y-Z COVER BRKT",
+"grp": "-",
+"mat": "headcover"
+},
+"NAUO47": {
+"part": "35466-PCNC 440 Z-AXIS COVER",
+"grp": "ZB",
+"mat": "bellows"
+},
+"NAUO48": {
+"part": "35466-PCNC 440 FRONT SWITCH COVER",
+"grp": "X",
+"mat": "headcover"
+},
+"NAUO49": {
+"part": "35466-PCNC 440 X-AXIS MOTOR COVER",
+"grp": "X",
+"mat": "headcover"
+},
+"NAUO50": {
+"part": "35466-PCNC 440 HEAD COVER",
+"grp": "Z",
+"mat": "headcover"
+},
+"NAUO51": {
+"part": "35466-PCNC 440 HEAD COVER DOOR",
+"grp": "Z",
+"mat": "headcover"
+},
+"NAUO52": {
+"part": "35466-PCNC 440 Y-AXIS COVER STANDOFF",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO53": {
+"part": "35466-PCNC 440 Y-AXIS COVER STANDOFF",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO54": {
+"part": "35466-PCNC 440 COOLANT BRKT",
+"grp": "Z",
+"mat": "hardware"
+},
+"NAUO5": {
+"part": "35605-440 ENCLOSURE LEFT END",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO6": {
+"part": "35605-440 ENCLOSURE RIGHT END",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO7": {
+"part": "35605-440 ENCLOSURE LEFT FRONT",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO8": {
+"part": "35605-440 ENCLOSURE RIGHT FRONT",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO9": {
+"part": "35605-440 ENCLOSURE TOP LIP",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO10": {
+"part": "35605-440 ENCLOSURE FRONT LIP",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO11": {
+"part": "35605-440 ENCLOSURE LEFT REAR",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO12": {
+"part": "35605-440 ENCLOSURE RIGHT REAR",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO13": {
+"part": "35605-440 ENCLOSURE SIDE DOOR RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO14": {
+"part": "35605-440 ENCLOSURE SIDE DOOR RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO15": {
+"part": "35605-440 ENCLOSURE SIDE DOOR RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO16": {
+"part": "35605-440 ENCLOSURE SIDE DOOR RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO17": {
+"part": "35605-440 ENCLOSURE TOP LONG RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO18": {
+"part": "35605-440 ENCLOSURE TOP SIDE RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO19": {
+"part": "35605-440 ENCLOSURE TOP SIDE RETAINER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO20": {
+"part": "35605-440 ENCLOSURE END WINDOW",
+"grp": "-",
+"mat": "glass"
+},
+"NAUO21": {
+"part": "35605-440 ENCLOSURE END WINDOW",
+"grp": "-",
+"mat": "glass"
+},
+"NAUO22": {
+"part": "35605-440 ENCLOSURE WINDOW HANDLE",
+"grp": "-",
+"mat": "handle"
+},
+"NAUO23": {
+"part": "35605-440 ENCLOSURE WINDOW HANDLE",
+"grp": "-",
+"mat": "handle"
+},
+"NAUO24": {
+"part": "35605-440 ENCLOSURE TOP CLEAR PANEL",
+"grp": "-",
+"mat": "glass"
+},
+"NAUO25": {
+"part": "35605-440 ENCLOSURE DOOR",
+"grp": "-",
+"mat": "glass"
+},
+"NAUO26": {
+"part": "35605-440 ENCLOSURE DOOR",
+"grp": "-",
+"mat": "glass"
+},
+"NAUO27": {
+"part": "35605-440 ENCLOSURE LARGE DOOR HANDLE",
+"grp": "-",
+"mat": "handle"
+},
+"NAUO28": {
+"part": "35605-440 ENCLOSURE LARGE DOOR HANDLE",
+"grp": "-",
+"mat": "handle"
+},
+"NAUO29": {
+"part": "35605-440 ENCLOSURE DOOR JAMB",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO30": {
+"part": "35605-440 ENCLOSURE TOP",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO31": {
+"part": "35605-440 ENCLOSURE ATC COVER",
+"grp": "-",
+"mat": "enclosure"
+},
+"NAUO36": {
+"part": "35625-2 GLASS HINGE",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO37": {
+"part": "35625-1 GLASS HINGE",
+"grp": "-",
+"mat": "hardware"
+},
+"NAUO38": {
+"part": "35625-3 GLASS HINGE",
+"grp": "-",
+"mat": "hardware"
+}
+}

@@ -1,0 +1,3 @@
+Assets: Poly Haven (polyhaven.com), license CC0 1.0 (public domain).
+HDRI: university_workshop. Textures: smooth_concrete_floor, painted_plaster_wall, white_plaster_02, plywood, wood_table_worn, metal_plate, rubber_tiles.
+Models: see models/ folder names (Poly Haven asset IDs).

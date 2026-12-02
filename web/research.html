@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>The Unknown Machine</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <a class="skip" href="#workflow">Skip to the learning workflow</a>
+  <header class="top">
+    <div class="brand">
+      <span class="eyebrow">Human Physical Intelligence Research Platform</span>
+      <h1>The Unknown Machine</h1>
+    </div>
+    <div class="topctl">
+      <div class="seg" role="group" aria-label="View mode">
+        <button id="modeParticipant" aria-pressed="true">Participant</button>
+        <button id="modeObserver" aria-pressed="false">Observer</button>
+      </div>
+      <button id="btnProfile">Sensory profile</button>
+      <button id="btnMute" aria-pressed="false">Sound on</button>
+      <button id="btnHelp" aria-keyshortcuts="H">Keys (H)</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section id="workflow" class="panel left" aria-labelledby="wfTitle" tabindex="-1">
+      <h2 id="wfTitle" class="sr-only">Learning workflow</h2>
+      <nav class="stages" aria-label="Stages" id="stageNav"></nav>
+      <article id="stepCard" class="step"></article>
+      <details class="mapbox" open>
+        <summary>Machine map <span class="hint">(← → to move, Enter to touch)</span></summary>
+        <ol id="compList" class="complist"></ol>
+      </details>
+    </section>
+
+    <section class="viewport" aria-label="3D machine view">
+      <div class="canvasWrap">
+        <canvas id="c" tabindex="0" aria-label="3D view of the machine. Use the machine map or arrow keys to explore without the view."></canvas>
+        <div id="labels" class="labels" aria-hidden="true"></div>
+        <div class="hud" aria-hidden="true">
+          <span id="hudTime" class="chip">t 0.0 s</span>
+          <span id="hudFrozen" class="chip warn" hidden>FROZEN</span>
+          <span id="hudBranch" class="chip">History A</span>
+          <span id="hudTouch" class="chip touch" hidden></span>
+        </div>
+        <div class="viewctl">
+          <button id="btnXray" aria-pressed="false" title="X-ray: see flow and pressure inside (V)">X-ray flow (V)</button>
+          <button id="btnLabels" aria-pressed="false" title="Show part labels">Labels</button>
+          <button id="btnFollow" aria-pressed="true" title="Camera follows focus">Follow focus</button>
+        </div>
+        <div id="loading" class="loading">Loading machine model…</div>
+      </div>
+      <div class="timeline" aria-label="Timeline and counterfactual controls">
+        <div class="tlctl">
+          <button id="btnPause" aria-keyshortcuts="F" title="Freeze or resume (F)">❚❚ Freeze</button>
+          <button id="btnRewind" aria-keyshortcuts="R" title="Rewind 5 s (R)">⟲ 5 s</button>
+          <button id="btnBranch" aria-keyshortcuts="B" title="Branch a new history here (B)">⑂ Branch</button>
+          <button id="btnCompare" aria-keyshortcuts="C" title="Compare histories by sound (C)">Compare</button>
+          <label class="inline">Speed
+            <select id="simSpeed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="4">4×</option><option value="10">10×</option></select>
+          </label>
+          <label class="scrub">Time
+            <input id="scrub" type="range" min="0" max="1" step="0.1" value="0" aria-valuetext="0 seconds" />
+          </label>
+        </div>
+        <canvas id="trace" height="120" aria-label="Flow and pressure history for each branch"></canvas>
+        <div class="legend" id="traceLegend"></div>
+      </div>
+    </section>
+
+    <section class="panel right" aria-label="Perception laboratory">
+      <div class="tabs" role="tablist" aria-label="Perception laboratory">
+        <button role="tab" id="tab-glove" aria-controls="pane-glove" aria-selected="true">Glove</button>
+        <button role="tab" id="tab-signals" aria-controls="pane-signals" aria-selected="false" tabindex="-1">Signals</button>
+        <button role="tab" id="tab-state" aria-controls="pane-state" aria-selected="false" tabindex="-1">State</button>
+        <button role="tab" id="tab-learner" aria-controls="pane-learner" aria-selected="false" tabindex="-1">Learner</button>
+      </div>
+
+      <div role="tabpanel" id="pane-glove" aria-labelledby="tab-glove" class="pane">
+        <div class="glovewrap">
+          <svg id="glove" viewBox="0 0 220 260" role="img" aria-label="Virtual haptic glove, right hand palm view, showing actuator activity"></svg>
+          <div class="force" id="forceBox">
+            <div class="flabel">Force channel</div>
+            <div class="fbar"><span id="forceBar"></span></div>
+            <div id="forceText" class="small">No lever contact.</div>
+            <svg id="leverDial" viewBox="0 0 100 60" aria-hidden="true"></svg>
+          </div>
+        </div>
+        <div class="classkey" aria-hidden="true">
+          <span class="k nat">naturalistic</span><span class="k sub">substitution</span><span class="k aug">augmentation</span><span class="k ins">instruction</span><span class="k saf">safety</span>
+        </div>
+        <h3 class="h3">Active cues <span class="hint" id="cueLoad"></span></h3>
+        <ul id="cueList" class="cues"></ul>
+        <div id="fallbackBox"></div>
+        <p class="small muted" id="deviceNote">Output device: on-screen glove only.</p>
+      </div>
+
+      <div role="tabpanel" id="pane-signals" aria-labelledby="tab-signals" class="pane" hidden>
+        <h3 class="h3">Tactile score <span class="hint">actuator envelopes, last 6 s</span></h3>
+        <canvas id="score" width="360" height="230" aria-label="Scrolling chart of actuator drive per hand site"></canvas>
+        <h3 class="h3">Audio scene</h3>
+        <ul id="voiceList" class="voices"></ul>
+        <p class="small muted">Engineering limits made visible: LRA actuators are rendered on a carrier (≈150–320 Hz) with envelope modulation; true 48 Hz shaft motion is shown as amplitude modulation. A glove without external grounding cannot render the weight of the lever. Force here is torque about the stem only.</p>
+      </div>
+
+      <div role="tabpanel" id="pane-state" aria-labelledby="tab-state" class="pane" hidden>
+        <h3 class="h3">Controls</h3>
+        <div class="ctlgrid">
+          <label for="valveSlider">Valve opening <output id="valveOut">75%</output></label>
+          <input id="valveSlider" type="range" min="0" max="100" step="1" value="75" />
+          <label for="speedSlider">Motor speed <output id="speedOut">100%</output></label>
+          <input id="speedSlider" type="range" min="40" max="100" step="1" value="100" disabled />
+          <button id="btnMotor" aria-keyshortcuts="M">Stop motor (M)</button>
+        </div>
+        <h3 class="h3">Physical state <span class="hint">reduced-order toy model</span></h3>
+        <table class="tele" id="tele"></table>
+        <div id="observerOnly" class="obs" hidden>
+          <h3 class="h3">Hidden fault (observer only)</h3>
+          <p id="faultNow" class="small">None active.</p>
+          <div class="ctlgrid">
+            <label for="faultSel">Inject</label>
+            <select id="faultSel"></select>
+            <label for="faultSev">Severity <output id="faultSevOut">80%</output></label>
+            <input id="faultSev" type="range" min="10" max="100" value="80" />
+            <button id="btnInject">Inject fault</button>
+            <button id="btnClearFaults">Clear faults</button>
+          </div>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="pane-learner" aria-labelledby="tab-learner" class="pane" hidden>
+        <h3 class="h3">Demonstrated competencies <span class="hint">90% interval</span></h3>
+        <ul id="compBars" class="compbars"></ul>
+        <h3 class="h3">Competing hypotheses <span class="hint">after the last error</span></h3>
+        <div id="hypo" class="small muted">No errors analysed yet.</div>
+        <h3 class="h3">Event log <span class="hint" id="logCount"></span></h3>
+        <ol id="eventLog" class="log"></ol>
+        <div class="row"><button id="btnExport">Export session JSON</button></div>
+        <p class="small muted">Logged only with consent. Estimates describe task evidence and uncertainty, never intelligence, emotion or employability.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+  <div id="alert" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+  <div id="toast" class="toast" aria-hidden="true"></div>
+
+  <dialog id="intro" aria-labelledby="introTitle">
+    <form method="dialog" class="dlg">
+      <h2 id="introTitle">Before you start</h2>
+      <p>You will explore an unfamiliar working machine through touch, sound and text. Nothing is labelled, so you will work out what each part does and how it behaves.</p>
+      <fieldset>
+        <legend>Choose a starting profile <span class="hint">(adjust everything later)</span></legend>
+        <label class="opt"><input type="radio" name="tpl" value="tactile-first" checked /> <b>Tactile-first</b>: glove patterns and force; minimal sound and text.</label>
+        <label class="opt"><input type="radio" name="tpl" value="audio-first" /> <b>Audio-first</b>: spatial sound, sonification, speech; force on the lever.</label>
+        <label class="opt"><input type="radio" name="tpl" value="visual-first" /> <b>Visual-first</b>: on-screen cues and glove; no sound needed.</label>
+        <label class="opt"><input type="radio" name="tpl" value="multimodal" /> <b>Multimodal</b>: everything on, up to four simultaneous cues.</label>
+      </fieldset>
+      <p class="small">These are starting points, not categories of people. Profiles should be designed and validated with each participant.</p>
+      <label class="opt"><input type="checkbox" id="consent" checked /> I consent to anonymous logging of my actions in this session for research analysis. I can export or discard it at any time.</label>
+      <p class="small muted">No glove is required. The on-screen glove shows what each actuator would do. A gamepad with rumble will vibrate, and so will a phone's motor. Headphones help with spatial sound.</p>
+      <div class="row end"><button id="btnStart" value="start" class="primary">Start session</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="profileDlg" aria-labelledby="profTitle">
+    <form method="dialog" class="dlg">
+      <h2 id="profTitle">Sensory profile</h2>
+      <fieldset>
+        <legend>Channels</legend>
+        <label class="opt"><input type="checkbox" data-ch="vibro" /> Vibrotactile (glove actuators)</label>
+        <label class="opt"><input type="checkbox" data-ch="force" /> Force feedback (valve lever)</label>
+        <label class="opt"><input type="checkbox" data-ch="audio" /> Spatial machine audio</label>
+        <label class="opt"><input type="checkbox" data-ch="sonify" /> Sonification of hidden variables</label>
+        <label class="opt"><input type="checkbox" data-ch="speech" /> Speech (text is always sent to screen readers and Braille displays)</label>
+        <label class="opt"><input type="checkbox" data-ch="visual" /> Visual overlays (highlights, labels)</label>
+      </fieldset>
+      <label for="pfCap">Maximum actuator intensity <output id="pfCapOut"></output></label>
+      <input id="pfCap" type="range" min="10" max="100" />
+      <label for="pfCues">Maximum simultaneous cues <output id="pfCuesOut"></output></label>
+      <input id="pfCues" type="range" min="1" max="5" />
+      <label for="pfVerb">Description detail</label>
+      <select id="pfVerb"><option value="brief">Brief</option><option value="detailed">Detailed</option></select>
+      <label for="pfRate">Speech rate <output id="pfRateOut"></output></label>
+      <input id="pfRate" type="range" min="0.6" max="1.8" step="0.1" />
+      <fieldset>
+        <legend>Calibrate: feel each site</legend>
+        <div id="calib" class="calib"></div>
+      </fieldset>
+      <div class="row end"><button value="close" class="primary">Done</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="helpDlg" aria-labelledby="helpTitle">
+    <form method="dialog" class="dlg">
+      <h2 id="helpTitle">Keyboard</h2>
+      <dl class="keys">
+        <dt>← →</dt><dd>Move to the previous / next part (in flow order)</dd>
+        <dt>Enter</dt><dd>Touch the focused part (Esc to let go)</dd>
+        <dt>D</dt><dd>Describe what is under your hand</dd>
+        <dt>G</dt><dd>Guide me to the part this step needs</dd>
+        <dt>[ ]</dt><dd>Turn the valve lever one detent closed / open (when on the valve)</dd>
+        <dt>M</dt><dd>Start / stop the motor</dd>
+        <dt>− =</dt><dd>Motor speed down / up (after the drive is fitted)</dd>
+        <dt>1–5</dt><dd>Choose an answer</dd>
+        <dt>N</dt><dd>"I noticed a change"</dd>
+        <dt>F / R / B</dt><dd>Freeze or resume / rewind 5 s / branch a new history</dd>
+        <dt>C</dt><dd>Compare histories by sound and speech</dd>
+        <dt>V</dt><dd>X-ray flow view</dd>
+        <dt>H</dt><dd>This help</dd>
+      </dl>
+      <div class="row end"><button value="close" class="primary">Close</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

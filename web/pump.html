@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>P-101 Operator Training</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/trainer.css" />
+</head>
+<body>
+  <section class="sim" id="top" aria-label="Simulator">
+  <div class="view">
+    <canvas id="c" aria-label="Pump house 3, transfer pump P-101"></canvas>
+    <div id="markers" class="markers" aria-hidden="true"></div>
+    <div id="loading" class="loading">Loading pump house…</div>
+  </div>
+
+  <!-- ================= left rail: where am I, what do I do ================= -->
+  <aside class="rail left">
+    <div class="brandrow">
+      <svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><circle cx="7" cy="8" r="3" fill="currentColor"/><circle cx="25" cy="8" r="3" fill="currentColor"/><circle cx="16" cy="25" r="3" fill="#d6ef6c"/><path d="M7 8 L16 25 L25 8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/></svg>
+      <span class="site">Pump house 3</span>
+      <button id="btnVoice" class="icon sm" aria-pressed="true" title="Voice guidance"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button id="btnRestart" class="icon sm" title="Restart lesson"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+    </div>
+
+    <h1 id="lessonTitle"><span>Pump</span> <em>training</em></h1>
+    <p id="lessonSub">Lesson 1 of 8 · P-101 transfer pump</p>
+
+    <section class="panel coachcard" aria-label="Instruction">
+      <div class="phead"><span class="kicker" id="coachKicker">Instruction</span><span class="count" id="stepCount">1/1</span></div>
+      <div class="stepbar" id="stepBar" aria-hidden="true"></div>
+      <section id="coach" aria-live="polite"></section>
+    </section>
+  </aside>
+
+  <!-- ================= right rail: the machine ================= -->
+  <aside class="rail right">
+    <section class="panel ctrl">
+      <div class="ctrltop">
+        <div>
+          <div class="kicker">P-101 · Transfer pump</div>
+          <span class="state" id="stateBar"><i class="dot"></i><b id="stateTxt">STOPPED</b></span>
+        </div>
+        <button id="btnEStop" class="estop" aria-pressed="false" title="Emergency stop">E-STOP</button>
+      </div>
+      <div class="acts">
+        <button id="btnStart" class="pill primary">Start</button>
+        <button id="btnStop" class="pill">Stop</button>
+        <button id="btnReset" class="pill">Reset</button>
+      </div>
+    </section>
+
+    <ul class="alarms" id="alarms" aria-live="assertive"></ul>
+
+    <section class="panel valve" aria-label="Valve V-102">
+      <div class="vleft">
+        <div class="kicker">V-102 · Valve</div>
+        <div class="vbtns">
+          <button id="btnClose" class="icon sm" title="Close one step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <button id="btnOpen" class="icon sm" title="Open one step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <div class="vh">Drag the dial, or step it</div>
+      </div>
+      <svg id="dial" class="dial" viewBox="0 0 160 160" role="presentation">
+        <path id="dialTrack" class="track"/>
+        <path id="dialArc" class="arc"/>
+        <g id="dialTicks"></g>
+        <circle id="dialKnob" class="knob" r="9"/>
+        <text x="80" y="86" class="dv" id="vValve">67%</text>
+        <text x="80" y="106" class="dl">open</text>
+      </svg>
+      <input id="valve" class="sr-only" type="range" min="0" max="100" step="1" value="67" aria-label="Valve V-102 opening" />
+    </section>
+
+    <section class="kpis" aria-label="Readings">
+      <div class="panel kpi" id="tFlow"><div class="lbl">Flow</div><div class="val"><span id="vFlow">0</span><span class="den">L/min</span></div><div class="st">—</div></div>
+      <div class="panel kpi" id="tPress"><div class="lbl">Pressure</div><div class="val"><span id="vPress">0.0</span><span class="den">bar</span></div><div class="st">—</div></div>
+      <div class="panel kpi" id="tTank"><div class="lbl">Tank</div><div class="val"><span id="vTank">0</span><span class="den">%</span></div><div class="st">—</div></div>
+      <div class="panel kpi" id="tAmps"><div class="lbl">Motor</div><div class="val"><span id="vAmps">0.0</span><span class="den">A</span></div><div class="st">—</div></div>
+      <div class="panel kpi" id="tTemp"><div class="lbl">Pump temp</div><div class="val"><span id="vTemp">22</span><span class="den">°C</span></div><div class="st">—</div></div>
+      <div class="panel kpi txt" id="tNoise"><div class="lbl">Sound</div><div class="val">Quiet</div><div class="st">—</div></div>
+    </section>
+
+    <div class="toolbar" role="toolbar" aria-label="View">
+      <div class="seg">
+        <button id="btnNormal" aria-pressed="true">Normal</button>
+        <button id="btnInside" aria-pressed="false">X-ray</button>
+      </div>
+      <span class="sep"></span>
+      <button class="icon" id="btnHome" title="Overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20h-5v-5H9v5H4z"/></svg></button>
+      <button class="icon" id="btnFocus" title="Focus on the current part"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+      <button class="icon" id="btnZoomIn" title="Closer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon" id="btnZoomOut" title="Further"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    </div>
+  </aside>
+
+  <nav class="lessons" id="progress" aria-label="Lessons"></nav>
+  <a class="scrollcue" href="#dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>Session dashboard</a>
+  </section>
+
+  <!-- ================= session dashboard, below the simulator ================= -->
+  <section class="dash" id="dash" aria-label="Session dashboard">
+    <header class="dhead">
+      <div>
+        <div class="kicker">Pump house 3 · P-101 · Training session</div>
+        <h2><span>Session</span> <em>overview</em></h2>
+        <p id="dSub">Operator OP · started just now</p>
+      </div>
+      <a class="pill" href="#top" id="btnBackUp">Back to the machine</a>
+    </header>
+
+    <div class="drow five">
+      <div class="dcard dk hi" id="dkLessons"><div class="lbl">Lessons completed <span>↗</span></div><div class="big">0<em>/8</em></div><div class="sub">—</div></div>
+      <div class="dcard dk" id="dkSteps"><div class="lbl">Steps done <span>↗</span></div><div class="big">0<em>/0</em></div><div class="sub">across all lessons</div></div>
+      <div class="dcard dk" id="dkMistakes"><div class="lbl">Mistakes <span>↗</span></div><div class="big">0</div><div class="sub">none yet</div></div>
+      <div class="dcard dk" id="dkTime"><div class="lbl">Time in training <span>↗</span></div><div class="big">0:00</div><div class="sub">active time</div></div>
+      <div class="dcard dk" id="dkTest"><div class="lbl">Final test <span>↗</span></div><div class="big">—</div><div class="sub">not taken yet</div></div>
+    </div>
+
+    <div class="drow split">
+      <div class="dcard">
+        <h3>Live machine trends <small>last 3 minutes · hover for values</small></h3>
+        <div class="trends">
+          <div class="trend"><div class="th"><span class="tn">Flow · FT-104</span><span class="tv" id="trFlowV">0<small>L/min</small></span></div><canvas id="trFlow" aria-label="Flow over the last 3 minutes"></canvas></div>
+          <div class="trend"><div class="th"><span class="tn">Pressure · PI-103</span><span class="tv" id="trPressV">0<small>bar</small></span></div><canvas id="trPress" aria-label="Pressure over the last 3 minutes"></canvas></div>
+          <div class="trend"><div class="th"><span class="tn">Pump temperature</span><span class="tv" id="trTempV">0<small>°C</small></span></div><canvas id="trTemp" aria-label="Pump temperature over the last 3 minutes"></canvas></div>
+          <div class="trend"><div class="th"><span class="tn">Motor current</span><span class="tv" id="trAmpsV">0<small>A</small></span></div><canvas id="trAmps" aria-label="Motor current over the last 3 minutes"></canvas></div>
+        </div>
+      </div>
+      <div class="dcard">
+        <h3>Events <span class="count" id="evCount">0</span></h3>
+        <ul class="evlist" id="evList"><li class="empty">Nothing yet. Start, stop, alarms and trips appear here.</li></ul>
+      </div>
+    </div>
+
+    <div class="drow split">
+      <div class="dcard">
+        <h3>Lesson progress <small>steps, mistakes and time per lesson</small></h3>
+        <table class="ltable"><thead><tr><th>#</th><th>Lesson</th><th>Status</th><th>Steps</th><th>Mistakes</th><th>Time</th></tr></thead><tbody id="lessonRows"></tbody></table>
+      </div>
+      <div class="dcard">
+        <h3>Machine counters <small>this session</small></h3>
+        <div class="counters" id="counters"></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="banner" class="banner" hidden role="alert"></div>
+
+  <div id="welcome" class="overlay">
+    <div class="welcome">
+      <div class="kicker">Pump house 3 · Operator onboarding</div>
+      <h1><span>P-101</span> <em>transfer pump</em></h1>
+      <p>Eight short lessons, about fifteen minutes. You learn the machine, start and stop it, handle an emergency, and spot problems. Nothing here can break.</p>
+      <div class="wrow">
+        <button id="btnBegin" class="pill primary lg">Begin training</button>
+        <span class="whint">Instructions are read aloud. Turn the voice off at the top left.</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/trainer.js"></script>
+</body>
+</html>
