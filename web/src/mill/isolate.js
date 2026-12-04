@@ -63,7 +63,8 @@ function gridTex() {
 function buildWorld(view) {
   const world = new THREE.Group(); world.name = 'isolate-world'; world.visible = false;
   const sz = view.renderer.getDrawingBufferSize(new THREE.Vector2());
-  const water = new Reflector(new THREE.PlaneGeometry(60, 60), { textureWidth: sz.x >> 1, textureHeight: sz.y >> 1, clipBias: 0.003, shader: WATER, color: 0xd8e2ea });
+  const rk = view.profile?.reflect ?? 0.5;   // reflection resolution as a fraction of the screen
+  const water = new Reflector(new THREE.PlaneGeometry(60, 60), { textureWidth: Math.round(sz.x * rk), textureHeight: Math.round(sz.y * rk), clipBias: 0.003, shader: WATER, color: 0xd8e2ea });
   water.rotation.x = -Math.PI / 2; water.position.set(AX, WATER_Y, AZ); world.add(water);
   // the reflection is rendered once per frame, not once per post pass (GTAO and transmission also draw the scene)
   let frame = 0, drawn = -1; const rb = water.onBeforeRender;
@@ -96,7 +97,7 @@ function buildWorld(view) {
   // lights: warm key from above-front, two cool rims from behind; nothing else lights the world
   const spot = (c, p, ang, pen, shadow) => {
     const l = new THREE.SpotLight(c, 0, 0, ang, pen, 0); l.position.set(...p); l.target.position.set(AX, 0.9, AZ);
-    if (shadow) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.bias = -0.0001; l.shadow.normalBias = 0.01; l.shadow.camera.near = 1.5; l.shadow.camera.far = 7; l.shadow.radius = 4; }
+    if (shadow) { l.castShadow = true; l.shadow.mapSize.setScalar(view.profile?.shadow || 2048); l.shadow.bias = -0.0001; l.shadow.normalBias = 0.01; l.shadow.camera.near = 1.5; l.shadow.camera.far = 7; l.shadow.radius = 4; }
     world.add(l, l.target); return l;
   };
   const key = spot(0xfff1e2, [0.7, 3.7, -1.3], 0.4, 0.55, true);

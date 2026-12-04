@@ -4,7 +4,8 @@
 // (UM10372). Numbers marked ASSUMED are engineering estimates.
 
 import { Interp, splitProgram, MM } from './gcode.js';
-import { Stock, TOOLS, FIXTURE, cuttingLoad } from './cut.js';
+import { Stock, TOOLS, cuttingLoad } from './cut.js';
+import { toolParts, fixtureBoxes, checkMove } from './collision.js';
 
 export const SPEC = {
   travel: { x: 254, y: 158.75, z: 254 },                 // SPEC 10 / 6.25 / 10 in
@@ -436,7 +437,7 @@ export class Mill {
     switch (a.k) {
       case 'spindle':
         if (a.dir === 0) this.spindleStop();
-        else { if (a.rpm) this.rpmSet = a.rpm; this.spindleFwd(); if (this.mode === 'run') this.mode = 'wait-spindle'; }
+        else { if (a.rpm) this.rpmSet = a.rpm; this.spindleFwd(); if (a.dir < 0 && this.spinDir) this.spinDir = -1; if (this.mode === 'run') this.mode = 'wait-spindle'; }
         break;
       case 'rpm': this.rpmSet = a.rpm; if (this.spinDir) this.rpmCmd = a.rpm; break;
       case 'coolant': this.coolant = a.on; this.emit('coolant', { on: a.on }); break;
@@ -498,14 +499,13 @@ export class Mill {
     const b = this.tipTable();
     const s = this.stock;
     L.cutting = false; L.mrr = 0;
-    // collisions with the vise and table (tool tip, or spindle nose if no tool)
-    const r = tool ? tool.dia / 2 : 22;
-    const jawsY = [FIXTURE.viseCenter[1] - s.size[1] / 2 - FIXTURE.jawThk, FIXTURE.viseCenter[1] + s.size[1] / 2 + FIXTURE.jawThk];
-    const inVise = Math.abs(b[0] - FIXTURE.viseCenter[0]) < FIXTURE.viseW / 2 + r && b[1] > jawsY[0] - r && b[1] < jawsY[1] + r;
-    const inStockXY = s.insideFootprint(b[0], b[1], -r);
-    if (this.ready() && ((inVise && !inStockXY && b[2] < FIXTURE.jawTop - 0.05) || b[2] < 0.3)) {
-      this.crash(b[2] < 0.3 ? 'the table' : 'the vise jaw');
-      return;
+    // interference: cutter, holder, spindle nose, cartridge and head against the fixture, table and workpiece
+    if (this.ready() && !this.toolBroken) {
+      const fk = s.size.join() + s.fixture;
+      if (this._fk !== fk) { this._fk = fk; this._boxes = fixtureBoxes(s.size, s.fixture); }
+      if (this._pk !== this.tool) { this._pk = this.tool; this._parts = toolParts(tool || null); }
+      const hit = checkMove(this._parts, a, b, this._boxes, s, 2);
+      if (hit) { this._hitAt = hit.at; this.crash(hit.what, hit.part); return; }
     }
     if (!tool) {
       // empty spindle nose touching the stock
@@ -550,11 +550,12 @@ export class Mill {
     }
   }
   warnOnce(key, text) { this._w = this._w || {}; if (this._w[key] && this.t - this._w[key] < 8) return; this._w[key] = this.t; this.warn(text); }
-  crash(what) {
-    this.emit('crash', { what });
+  crash(what, part) {
+    this.crashAt = this._hitAt || this.tipTable().slice(0, 3); this._hitAt = null;   // where, for the 3D marker
+    this.emit('crash', { what, part });
     const tool = this.tools[this.tool];
-    if (tool && this.rpm > 30) this.toolBroken = true;
-    this.fault('CRASH', `Collision: the ${this.tool ? 'tool' : 'spindle'} hit ${what}. Machine stopped.`);
+    if (tool && this.rpm > 30 && (!part || part === 'cutter' || part === 'tool shank')) this.toolBroken = true;
+    this.fault('CRASH', `Collision: the ${part || (this.tool ? 'tool' : 'spindle')} hit ${what}. Machine stopped.`);
   }
   breakTool(stress) {
     this.toolBroken = true;

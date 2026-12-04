@@ -212,7 +212,15 @@ select { height: 28px; border-radius: 8px; border: 1px solid var(--line2); backg
 
 /* welcome */
 .welcome { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(8,8,9,.72); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.wcard { max-width: 560px; padding: 34px 36px; }
+.wcard { max-width: min(560px, calc(100vw - 32px)); padding: 34px 36px; box-sizing: border-box; }
+.loading .fatal { max-width: min(460px, calc(100vw - 32px)); padding: 0 16px; }
+.loading .fatal p { color: var(--fg2); font-size: 15px; line-height: 1.5; margin: 10px 0 0; }
+@media (max-width: 600px) {
+  .wcard { padding: 24px 20px; }
+  .wcard h1 { font-size: clamp(30px, 9vw, 44px); }
+  .seg { overflow-x: auto; scrollbar-width: none; }
+  .seg button { flex: 1 0 auto; padding: 0 10px; white-space: nowrap; }
+}
 .wcard h1 { margin: 12px 0 12px; font-weight: 300; font-size: 44px; line-height: 1.04; letter-spacing: -.03em; }
 .wcard h1 em { font-style: normal; color: var(--fg3); }
 .wcard p { color: var(--fg2); font-size: 15px; margin: 0 0 22px; }
@@ -323,3 +331,52 @@ body.photo .view::after { display: none; }
 .coach.shake { animation: cshake .45s; }
 @keyframes cshake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @media (prefers-reduced-motion: reduce) { .guide .gdot i, .hl::after, .coach.pop, .coach.shake, .guide.in .glabel { animation: none; } }
+
+/* ---- your own job: verification report and setup dialog ---- */
+.vcard { grid-column: 1 / -1; }
+.vcard .dhead { flex-wrap: wrap; }
+.vstatus { margin-right: auto; font-weight: 600; font-size: 13px; color: var(--fg2); }
+.vstatus.ok { color: var(--green); } .vstatus.warn { color: var(--amber); } .vstatus.bad { color: var(--red); }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--fg2); cursor: pointer; }
+.vsum { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.chip { padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.035); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.chip span { font-size: 11px; color: var(--fg3); } .chip b { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.chip small { font-size: 10.5px; color: var(--fg3); }
+.vbody { display: grid; grid-template-columns: 1fr 220px; gap: 14px; }
+.vlist { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
+.vlist button { width: 100%; text-align: left; display: grid; grid-template-columns: 86px 64px 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.03); border: 1px solid var(--line); cursor: pointer; }
+.vlist button:hover, .vlist button[aria-pressed="true"] { border-color: var(--line2); background: rgba(255,255,255,.06); }
+.vlist button:focus-visible { outline: 2px solid var(--lime); outline-offset: 1px; }
+.vlist .sev { font-weight: 700; font-size: 11.5px; letter-spacing: .02em; }
+.vlist .error .sev { color: #ff8a5c; } .vlist .warn .sev { color: var(--amber); }
+.vlist .error { border-left: 3px solid #d55e00; } .vlist .warn { border-left: 3px solid #e69f00; }
+.vlist .ln { font-family: var(--mono); font-size: 12px; color: var(--fg2); } .vlist .tx { font-size: 12.5px; color: var(--fg); }
+.vlist .none { padding: 10px; color: var(--green); font-size: 13px; }
+.vlegend { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--fg2); }
+.vlegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+.vlegend i.ring { border: 2px solid #d55e00; border-radius: 50%; background: transparent; }
+.glist li.sel { background: rgba(213,94,0,.18); color: var(--fg); }
+.jobdlg { width: min(980px, calc(100vw - 24px)); max-height: calc(100vh - 24px); padding: 0; border: 1px solid var(--line2); border-radius: var(--r); background: linear-gradient(var(--card-a), var(--card-b)); color: var(--fg); overflow: auto; }
+.jobdlg::backdrop { background: rgba(0,0,0,.6); backdrop-filter: blur(3px); }
+.jobform { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.jobform h2 { margin: 0 0 4px; font-size: 20px; }
+.jobform header p { margin: 0; max-width: 70ch; }
+.jgrid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 14px; }
+.jleft { display: flex; flex-direction: column; gap: 10px; }
+.drop { display: flex; flex-direction: column; gap: 6px; padding: 16px; border: 1.5px dashed var(--line2); border-radius: 14px; cursor: pointer; min-height: 120px; justify-content: center; }
+.drop:hover, .drop:focus-visible { border-color: var(--lime); outline: none; }
+.samples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.jobform fieldset { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px 12px; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.jobform legend { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fg3); padding: 0 6px; }
+.jobform label:not(.chk):not(.drop) { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--fg2); }
+.jobform input:not([type=checkbox]), .jobform select { height: 30px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line2); background: rgba(0,0,0,.3); min-width: 0; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jtools { width: 100%; border-collapse: collapse; font-size: 12px; }
+.jtools th { text-align: left; font-weight: 600; color: var(--fg3); padding: 4px; }
+.jtools td { padding: 3px 4px; } .jtools input, .jtools select { width: 100%; }
+.jtools .note { color: var(--fg3); font-size: 11px; white-space: nowrap; }
+.jobform footer { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.jobform footer .bad { margin-right: auto; }
+.bad { color: var(--red); }
+.pill[disabled] { opacity: .45; cursor: not-allowed; }
+@media (max-width: 900px) { .jgrid, .vbody { grid-template-columns: 1fr; } .vlist button { grid-template-columns: 1fr; gap: 2px; } }

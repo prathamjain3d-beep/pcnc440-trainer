@@ -12,16 +12,25 @@ import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { fitTexture, fitTextures } from './device.js';
 // Photo-scanned CC0 assets from Poly Haven (polyhaven.com): PBR textures, scanned props and the
 // 'university_workshop' HDRI, stored under public/assets/.
 const ASSETS = import.meta.env.BASE_URL + 'assets/';
 const TL = new THREE.TextureLoader();
-const pbrCache = {};
+const pbrCache = {}, texBase = {};
+let TEX_MAX = 2048, PROP_MAX = 1024;   // set from the device profile in buildMakerspace
 /** Scanned PBR material: albedo (sRGB) + OpenGL normal + roughness, tiled `rep` times. */
 function pbr(name, rep = [1, 1], o = {}) {
   const key = name + rep.join('x') + JSON.stringify(o);
   if (pbrCache[key]) return pbrCache[key];
-  const ld = (f, srgb) => { const t = TL.load(`${ASSETS}tex/${name}/${f}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  // one decode + upload per file (clones share the Source); only the tiling differs per material
+  const ld = (f, srgb) => {
+    const k = name + '/' + f;
+    // pre-scaled files (tools: public/assets/tex/*/{diff,nor,rough}_1k|_512.jpg) so light profiles never download 2K
+    const suffix = TEX_MAX >= 2048 ? '' : TEX_MAX >= 1024 ? '_1k' : '_512';
+    if (!texBase[k]) { const b = texBase[k] = TL.load(`${ASSETS}tex/${k}${suffix}.jpg`, t => fitTexture(t, TEX_MAX)); b.wrapS = b.wrapT = THREE.RepeatWrapping; b.anisotropy = 8; if (srgb) b.colorSpace = THREE.SRGBColorSpace; }
+    const t = texBase[k].clone(); t.repeat.set(...rep); return t;
+  };
   return (pbrCache[key] = new THREE.MeshStandardMaterial({ map: ld('diff', true), normalMap: ld('nor'), roughnessMap: ld('rough'), roughness: 1, metalness: 0, ...o }));
 }
 
@@ -31,7 +40,7 @@ function canvasTex(w, h, draw, srgb = true) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+  return fitTexture(t, TEX_MAX);
 }
 
 // ---------------------------------------------------------------- textures
@@ -125,6 +134,7 @@ function pathPilotTex() {
 // ---------------------------------------------------------------- scene
 export function buildMakerspace(view) {
   RectAreaLightUniformsLib.init();
+  TEX_MAX = view.profile?.roomTex || 2048; PROP_MAX = view.profile?.propTex || 1024;
   const root = new THREE.Group(); root.name = 'makerspace';
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0, ...o });
   const mats = {
@@ -298,7 +308,10 @@ export function buildMakerspace(view) {
   const MS = { root, mats, areas, day, leds, screenTex, floor };
   // ---- scanned props (world coordinates, not mirrored), snapped to their support surface
   const props = new THREE.Group(); props.name = 'makerspace-props'; view.scene.add(props); MS.props = props;
-  const gl = new GLTFLoader(), TOP = FY + 0.955, BENCH = FY + 0.9;
+  // scanned props ship 1K textures plus .512/.256 copies; ask for the size this device will keep
+  const pm = new THREE.LoadingManager(), pv = PROP_MAX >= 1024 ? '' : PROP_MAX >= 512 ? '.512' : '.256';
+  if (pv) pm.setURLModifier(u => u.replace(/(\/textures\/[^/?]+_1k)\.jpg$/, `$1${pv}.jpg`));
+  const gl = new GLTFLoader(pm), TOP = FY + 0.955, BENCH = FY + 0.9;
   // Some Poly Haven files are packs (several variants laid side by side). pickOne keeps a single item:
   // the top-level child matching `re`, else the one nearest the origin, re-centred on its own footprint.
   const pickOne = (scene, re) => {
@@ -313,6 +326,7 @@ export function buildMakerspace(view) {
   const PACKS = { steel_frame_shelves_01: null, metal_trash_can: null, plastic_bottle_gallon: null, cardboard_box_01: null };
   const place = (name, x, y, z, ry = 0, s = 1, then) => gl.load(`${ASSETS}models/${name}/${name}.gltf`, g => {
     const o = name in PACKS ? pickOne(g.scene, PACKS[name]) : g.scene;
+    fitTextures(o, PROP_MAX);
     o.scale.setScalar(s); o.rotation.y = ry; o.updateMatrixWorld(true);
     { const h = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y; if (h > 2.6) { o.scale.multiplyScalar(2.0 / h); o.updateMatrixWorld(true); console.warn('rescaled oversize prop', name, h.toFixed(2), 'm'); } }
     const bb = new THREE.Box3().setFromObject(o), bc = bb.getCenter(new THREE.Vector3()); o.position.set(x - bc.x, y - bb.min.y, z - bc.z);
@@ -350,7 +364,7 @@ export function buildMakerspace(view) {
   place('modular_electric_cables', -0.5, CEIL - 0.25, -0.9, 0);
   // ducts: tile the scanned modular sections along the ceiling
   const tile = (name, z, y, x0, x1) => gl.load(`${ASSETS}models/${name}/${name}.gltf`, g => {
-    const proto = pickOne(g.scene, /straight|single/i); const bb = new THREE.Box3().setFromObject(proto), sz = bb.getSize(new THREE.Vector3());
+    const proto = pickOne(g.scene, /straight|single/i); fitTextures(proto, PROP_MAX); const bb = new THREE.Box3().setFromObject(proto), sz = bb.getSize(new THREE.Vector3());
     if (Math.max(sz.x, sz.z) > 4 || sz.y > 0.9) return;   // still a cluster: skip rather than clutter the ceiling
     const alongZ = sz.z > sz.x, L = Math.max(sz.x, sz.z);
     for (let x = x0; x < x1; x += L) { const o = proto.clone(); if (alongZ) o.rotation.y = Math.PI / 2; o.position.set(x + L / 2, y - bb.min.y, z); o.traverse(c => { if (c.isMesh) c.castShadow = true; }); props.add(o); }
@@ -358,7 +372,7 @@ export function buildMakerspace(view) {
   tile('modular_airduct_rectangular_01', 0.7, CEIL - 0.7, -4.5, 6);
   tile('modular_airduct_circular_01', -1.55, CEIL - 0.6, -4.5, 6);
   // ---- real scanned university-workshop HDRI: reflections + the rest of the makerspace beyond this corner
-  new RGBELoader().load(`${ASSETS}hdri/university_workshop_4k.hdr`, hdr => {
+  new RGBELoader().load(`${ASSETS}hdri/${view.profile?.roomHdr || 'university_workshop_4k.hdr'}`, hdr => {
     const pm = new THREE.PMREMGenerator(view.renderer);
     MS.env = pm.fromEquirectangular(hdr).texture; hdr.mapping = THREE.EquirectangularReflectionMapping; MS.envBg = hdr;
     MS.onEnv?.();

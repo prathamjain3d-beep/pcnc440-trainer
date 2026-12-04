@@ -29,17 +29,20 @@ export const FIXTURE = {
   viseCenter: [0, 26.5], viseLen: 160, viseW: 101.6, jawTop: 76, jawThk: 16,
 };
 
+/** Where the stock sits: on parallels in the vise (20 mm proud of the jaws), or on 12 mm parallels on the table. */
+export function stockBottom(size, fixture = 'vise') { return fixture === 'clamps' ? 12 : FIXTURE.jawTop - size[2] + 20; }
+
 export class Stock {
   constructor(mat = 'pine', size = [114.3, 88.9, 38.1]) { this.setup(mat, size); }
 
-  setup(mat, size) {
+  setup(mat, size, fixture = 'vise') {
     this.mat = MATERIALS[mat]; this.matKey = mat;
     const [sx, sy, sz] = size;
-    this.size = size;
+    this.size = size; this.fixture = fixture;
     this.cell = 0.5;
     this.nx = Math.round(sx / this.cell) + 1; this.ny = Math.round(sy / this.cell) + 1;
     const vc = FIXTURE.viseCenter;
-    this.bottom = FIXTURE.jawTop - sz + 20;        // stock sits on parallels, 20 mm proud of the jaws
+    this.bottom = stockBottom(size, fixture);
     this.top = this.bottom + sz;
     this.x0 = vc[0] - sx / 2; this.y0 = vc[1] - sy / 2;
     this.h = new Float32Array(this.nx * this.ny).fill(this.top);
@@ -122,6 +125,25 @@ export class Stock {
     }
     this.removedTotal += out.vol;
     return out;
+  }
+
+  /** Highest stock surface inside a circle (sampled at <= ~1 mm). -Infinity if the circle misses the stock. */
+  maxHeightIn(x, y, r) {
+    const c = this.cell, st = Math.max(1, Math.floor(r / 20)), r2 = r * r;
+    const i0 = Math.max(0, Math.floor((x - r - this.x0) / c)), i1 = Math.min(this.nx - 1, Math.ceil((x + r - this.x0) / c));
+    const j0 = Math.max(0, Math.floor((y - r - this.y0) / c)), j1 = Math.min(this.ny - 1, Math.ceil((y + r - this.y0) / c));
+    let m = -Infinity;
+    for (let j = j0; j <= j1; j += st) { const dy = this.y0 + j * c - y; for (let i = i0; i <= i1; i += st) { const dx = this.x0 + i * c - x; if (dx * dx + dy * dy <= r2) { const h = this.h[j * this.nx + i]; if (h > m) m = h; } } }
+    return m;
+  }
+  /** Highest stock surface inside an axis-aligned rectangle. */
+  maxHeightInRect(xa, ya, xb, yb) {
+    const c = this.cell, st = Math.max(1, Math.floor(Math.max(xb - xa, yb - ya) / 40));
+    const i0 = Math.max(0, Math.floor((xa - this.x0) / c)), i1 = Math.min(this.nx - 1, Math.ceil((xb - this.x0) / c));
+    const j0 = Math.max(0, Math.floor((ya - this.y0) / c)), j1 = Math.min(this.ny - 1, Math.ceil((yb - this.y0) / c));
+    let m = -Infinity;
+    for (let j = j0; j <= j1; j += st) for (let i = i0; i <= i1; i += st) { const h = this.h[j * this.nx + i]; if (h > m) m = h; }
+    return m;
   }
 
   /** Is the point (tip) inside the stock's bounding box below its surface? */

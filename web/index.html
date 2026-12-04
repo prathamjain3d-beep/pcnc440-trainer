@@ -156,10 +156,27 @@
 
 <section class="dash" id="dash">
   <div class="dgrid">
+    <div class="panel dcard vcard" id="vcard" hidden aria-labelledby="vTitle">
+      <div class="dhead"><span class="kicker" id="vTitle">Verification</span><span id="vStatus" class="vstatus" role="status" aria-live="polite"></span>
+        <label class="chk"><input type="checkbox" id="vCmp"> Colour the stock against the part</label>
+        <button class="pill ghost sm" id="vPreview" aria-pressed="false">Show finished part</button>
+        <button class="pill ghost sm" id="vRerun">Verify again</button></div>
+      <div class="vsum" id="vSum"></div>
+      <div class="vbody">
+        <ol class="vlist" id="vList"></ol>
+        <div class="vlegend" aria-label="Stock colours when compared with the part">
+          <span><i style="background:#009e73"></i>Within tolerance</span><span><i style="background:#0072b2"></i>Stock left on</span>
+          <span><i style="background:#d55e00"></i>Gouged into the part</span><span><i style="background:#8a8f94"></i>Not part of the model</span>
+          <span><i class="ring"></i>Problem location (click an issue)</span><span><i style="background:#56b4e9;opacity:.6"></i>Part model ghost</span>
+        </div>
+      </div>
+    </div>
     <div class="panel dcard gcode">
       <div class="dhead"><span class="kicker">Program</span><span id="progName" class="small"></span>
         <select id="progSel" aria-label="Load program"></select>
-        <button class="pill ghost sm" id="btnEdit">Edit</button></div>
+        <button class="pill ghost sm" id="btnEdit">Edit</button>
+        <button class="pill ghost sm" id="btnVerify" title="Check the whole program for crashes, limits and gouges">Verify</button>
+        <button class="pill go sm" id="btnJob" title="Load your own program and part model">Load your job…</button></div>
       <ol id="glist" class="glist"></ol>
       <textarea id="gedit" class="gedit" spellcheck="false" hidden></textarea>
       <div class="mdi"><span class="kicker">MDI</span><input id="mdi" placeholder="e.g. G0 X0 Y0   or   G21 G53 G0 Z0" autocomplete="off"></div>
@@ -220,5 +237,6 @@
 </div>
 
 <script type="module" src="./src/mill/main.js"></script>
+<dialog id="jobDlg" class="panel jobdlg" aria-labelledby="jobTitle"></dialog>
 </body>
 </html>

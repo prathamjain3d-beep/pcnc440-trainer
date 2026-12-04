@@ -2,6 +2,7 @@
 // parameter, applied live. Values persist per browser (localStorage), with
 // per-section reset, reset all, presets and copy-as-JSON.
 import * as THREE from 'three';
+import { TIERS, saveTier, savedTier } from './device.js';
 
 const KEY = 'pcnc440.look.v1';
 const hex = c => '#' + c.getHexString();
@@ -22,6 +23,8 @@ function schema(view) {
   L.fogObj = sc.fog;
   return [
     { title: 'Quality', items: [
+      // reloads: textures, HDRIs and shadow maps are sized at load time
+      select('device', 'Device profile', ['auto', ...TIERS], () => savedTier() || 'auto', v => { if (v === (savedTier() || 'auto')) return; saveTier(v === 'auto' ? null : v); location.reload(); }),
       select('quality', 'Preset', ['cinematic', 'balanced', 'fast'], () => P.quality, v => P.setQuality(v)),
       toggle('auto', 'Auto step-down when slow', () => P.auto, v => { P.auto = v; }),
       range('pixel', 'Render scale', 0.5, 2, 0.05, () => P.scale, v => { P.scale = v; view.resize(); }, '×'),

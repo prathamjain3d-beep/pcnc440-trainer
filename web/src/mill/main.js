@@ -1,5 +1,6 @@
 // PCNC 440 trainer: UI, lessons (following operator's manual UM10372), dashboard, loop.
 import { Mill, SPEC } from './machine.js';
+import { swReady } from '../pack/sw-register.js';
 import { MATERIALS, TOOLS, FIXTURE } from './cut.js';
 import { Interp, splitProgram, circularPocket, engrave, MM } from './gcode.js';
 import { MillView, heatColor, THREE } from './view.js';
@@ -9,16 +10,26 @@ import { initSettings } from './settings.js';
 import { buildMakerspace } from './makerspace.js';
 import { createCinema } from './cinema.js';
 import { createIsolate } from './isolate.js';
+import { initJob } from './job.js';
+import { fitTextures, stepDown } from './device.js';
 import { createGuides, GUIDES } from './guides.js';
 import { Electrical, buildCabinet, buildSchematic, FAULTS } from './electrical.js';
 
 const $ = id => document.getElementById(id);
+function fatal(msg) {
+  const el = $('loading'); el.hidden = false;
+  el.innerHTML = '<div class="fatal"><div class="kicker">PCNC 440 trainer</div><p></p></div>'; el.querySelector('p').textContent = msg;
+}
+// three.js needs WebGL 2; say so plainly instead of failing silently
+{ const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) { fatal('This browser has WebGL 2 turned off or unsupported, so the 3D machine cannot be drawn. Update the browser, turn on hardware acceleration, or use a current Chrome, Edge, Firefox or Safari.'); throw new Error('WebGL 2 unavailable'); }
+  gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 const m = new Mill();
 const elec = new Electrical();
 m.elec = elec;
 const view = new MillView($('c'));
 const audio = new MillAudio();
-let fx = null, schem = null, cinema = null, guides = null, iso = null;
+let fx = null, schem = null, cinema = null, guides = null, iso = null, job = null;
 
 // ------------------------------------------------------------------ programs
 const PROGRAMS = {
@@ -239,6 +250,7 @@ const E = {
 function startLesson(i) {
   L.i = (i + LESSONS.length) % LESSONS.length; L.step = 0; L.ev = []; L.tipShown = null;
   const les = LESSONS[L.i];
+  if (view.tableFrame) { view.setCompare(null); view.setPartGhost(null); view.setMarkers([]); $('vcard').hidden = true; }   // leave "your job" mode
   les.setup();
   m.phys = { ...m.pos };
   view.setStock(m.stock); view.setTool(m.tools[m.tool] || null);
@@ -328,8 +340,10 @@ function updateProgramLine() {
  *  the physical tool lengths, so a wrong offset shows up as a path going into the work. */
 function refreshBackplot() {
   if (!m.prog || !$('plot').checked) { view.setBackplot(null); return; }
-  const ip = new Interp({ offsets: m.offsets, g30: m.g30, toolLen: h => m.toolLen[h] ?? 0, toolInSpindle: () => tool });
-  let tool = m.tool; ip.tlo = m.tlo; ip.tloOn = m.tloOn;
+  let tool = m.tool;
+  // a copy of the offsets: G10 / G92 in the program must not change the machine while plotting
+  const ip = new Interp({ offsets: JSON.parse(JSON.stringify(m.offsets)), g30: [...m.g30], toolLen: h => m.toolLen[h] ?? 0, toolInSpindle: () => tool });
+  ip.tlo = m.tlo; ip.tloOn = m.tloOn; ip.units = m.units;
   let cur = [m.pos.x, m.pos.y, 0];
   const pts = [];
   const tip = (p, t) => [p[0] + 127, p[1] + 105.875, SPEC.noseToTableMax + p[2] - (t ? m.tools[t].len : 0)];
@@ -557,7 +571,7 @@ function renderDash() {
 const evs = [];
 function logEvent(e) {
   const map = {
-    alarm: ['bad', e.text], crash: ['bad', 'Collision with ' + e.what], toolBreak: ['bad', `Tool ${e.tool} broke`], warn: ['warn', e.text],
+    alarm: ['bad', e.text], crash: ['bad', `Collision: ${e.part || 'tool'} hit ${e.what}`], toolBreak: ['bad', `Tool ${e.tool} broke`], warn: ['warn', e.text],
     estop: [e.pressed ? 'bad' : '', e.pressed ? 'E-stop pressed' : 'E-stop released'], start: ['', 'Drives powered (Start)'], reset: ['good', 'Reset: machine OK'],
     ref: ['good', `${e.axis?.toUpperCase()} referenced`], deref: ['warn', 'Axes de-referenced'], tool: ['', `Tool ${e.t} loaded (M6 G43)`],
     zero: ['', `Zero ${e.axis?.toUpperCase()}`], touch: ['good', `Tool ${e.tool} length ${fmt(e.len)}`], cycleStart: ['', e.resume ? 'Cycle start (resume)' : 'Cycle start'],
@@ -583,6 +597,7 @@ function handleEvents() {
     logEvent(e);
     if (e.type === 'warn') toast(e.text);
     if (e.type === 'crash' || e.type === 'toolBreak') { audio.thump(); }
+    if (e.type === 'crash' && m.crashAt) view.setMarkers([{ at: m.crashAt, sev: 'error', active: true }]);
     if (e.type === 'tool' || e.type === 'toolRequest') { if (e.type === 'tool') view.setTool(m.tools[e.t] || null); }
     if (e.type === 'touch' || e.type === 'zero' || e.type === 'tool') refreshBackplot();
   }
@@ -649,7 +664,9 @@ function loop(now) {
 /** NYU Makerspace CNC corner (rebuilt from the Matterport tour) vs. the minimal studio shop. */
 function setEnvironment(ms) {
   const L = view.look, sc = view.scene;
-  view.ms.setVisible(ms);
+  // the room is built on first use: light profiles start in the studio and never download it unless asked
+  if (ms && !view.ms) view.ms = buildMakerspace(view);
+  view.ms?.setVisible(ms);
   // the volumetric sun shaft suits the dark studio; indoors it slices through the machine, so it is off there
   view.cfg.shaft = !ms; view.setMode(view.mode);
   for (const o of [L.floor, L.outer, L.wall, ...(L.tubes || []), ...(L.housings || []), ...(L.areas || [])]) if (o) o.visible = !ms;
@@ -746,6 +763,7 @@ function buildBOM() {
 // ---------------------------------------------------------------- boot
 async function boot() {
   buildDRO(); bind();
+  await swReady();   // production: big files then arrive compressed and are cached (see build/pack-assets.js)
   await view.load(p => { $('loadBar').style.width = (p * 100).toFixed(0) + '%'; });
   for (const o of view.meshes) { const b = new THREE.Box3().setFromObject(o); o.userData.cy = (b.min.y + b.max.y) / 2; }
   fx = new FX(view);
@@ -754,9 +772,14 @@ async function boot() {
   buildCinemaUI();
   guides = createGuides(view, m, document.querySelector('.view'));
   view.studioEnv = view.scene.environment;
-  view.ms = buildMakerspace(view);
-  setEnvironment(true);
+  setEnvironment(view.profile.room);
   iso = createIsolate(view, { restoreEnv: setEnvironment });
+  job = initJob({ m, view, loadProgram, setupRefd, clearFx: () => fx?.clear(),
+    freeMode: text => {
+      L.step = LESSONS[L.i].steps.length; L.ev = []; L.tipShown = null; renderLesson(); tip(null);
+      $('lessonTitle').textContent = 'Your own job'; $('lessonSub').textContent = 'Verify it, then run it on the mill';
+      $('coachKicker').textContent = 'Free practice'; $('stepCount').textContent = ''; $('coach').textContent = text; $('stepBar').style.width = '100%';
+    } });
   initSettings(view, $('lookPanel'), $('btnLook'));
   view.cab = buildCabinet(view, elec);
   view.elec = { update: (mm, dt) => { elec.update(mm, dt); view.cab.update(mm, dt); } };
@@ -764,12 +787,24 @@ async function boot() {
   schem = buildSchematic($('schem'), elec, id => { L.ev.push({ type: 'schemPick', id, t: m.t }); focusComp(id); });
   buildFaults(); buildBOM();
   view.setStock(m.stock);
+  fitTextures(view.scene, view.profile.roomTex);   // procedural maps too, before anything is uploaded
   $('loading').hidden = true;
   startLesson(0);
   setCam('overview');
   syncMode();
   requestAnimationFrame(t => { last = t; loop(t); });
-  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial, iso };
+  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial, iso, job };
 }
 $('btnBegin').onclick = () => { $('welcome').hidden = true; audio.start(); };
-boot();
+// If the GPU runs out of memory the browser drops the context: remember one profile lighter and reload,
+// instead of leaving a frozen black canvas.
+view.renderer.domElement.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  const next = stepDown(view.tier);
+  try { localStorage.removeItem('pcnc440.look.v1'); } catch { /* storage blocked */ }   // saved look settings may be what overloaded it
+  if (next === view.tier) { fatal('The graphics device stopped responding. Close other heavy tabs or apps, then reload this page.'); return; }   // already lightest: no reload loop
+  fatal(`This device ran out of graphics memory. Reloading with the lighter “${next}” profile…`);
+  // drop any ?tier= override, or the reload would come straight back to the profile that just failed
+  setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('tier'); location.replace(u); }, 1500);
+});
+boot().catch(err => { console.error(err); fatal(`Something failed while loading (${err?.message || err}). Check the connection and reload.`); });

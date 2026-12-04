@@ -7,11 +7,13 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { FIXTURE } from './cut.js';
+import { fixtureBoxes } from './collision.js';
 import { SPEC } from './machine.js';
 import { Post } from './post.js';
 import { buildLook, applyWear } from './look.js';
 import { buildInternals } from './internals.js';
 import { rigOffsets, TABLE_SCALE_X } from './axes.js';
+import { detectTier, PROFILES } from './device.js';
 
 const BASE = import.meta.env.BASE_URL;
 // CAD neutral pose: table-top centre and spindle axis (metres, from the STEP model)
@@ -175,7 +177,38 @@ function buildVise(mats, stockSize) {
   return g;
 }
 
+// Toe clamps: strap, step block, stud and flange nut per clamp, plus parallels. Drawn from fixtureBoxes so what
+// you see is exactly what the collision check tests.
+function buildClamps(mats, stockSize) {
+  const g = new THREE.Group();
+  const mat = { strap: mats.viseBody, block: mats.viseBody, stud: mats.steel, nut: mats.steel };
+  for (const b of fixtureBoxes(stockSize, 'clamps')) {
+    if (b.name === 'the table') continue;
+    const [x0, y0, z0] = b.min, [x1, y1, z1] = b.max;
+    let geo;
+    if (b.part === 'stud') geo = new THREE.CylinderGeometry((x1 - x0) / 2 * MM, (x1 - x0) / 2 * MM, (z1 - z0) * MM, 20);
+    else if (b.part === 'nut') geo = new THREE.CylinderGeometry((x1 - x0) / 2 * MM, (x1 - x0) / 2 * MM, (z1 - z0) * MM, 6);
+    else geo = new THREE.BoxGeometry((x1 - x0) * MM, (z1 - z0) * MM, (y1 - y0) * MM);
+    const o = new THREE.Mesh(geo, mat[b.part] || mats.viseGround);
+    o.position.set((x0 + x1) / 2 * MM, (z0 + z1) / 2 * MM, (y0 + y1) / 2 * MM);
+    o.castShadow = o.receiveShadow = true; o.userData.fixture = b.name;
+    g.add(o);
+  }
+  return g;
+}
+
 // ---------------------------------------------------------------- stock mesh
+// Deviation from the part model, Okabe-Ito colours (readable with the common colour-vision deficiencies):
+// vermillion = gouged into the part, blue = stock left on, bluish green = within tolerance, grey = not part.
+const DEV = { gouge: new THREE.Color(0xd55e00), excess: new THREE.Color(0x0072b2), ok: new THREE.Color(0x009e73), off: new THREE.Color(0x8a8f94) };
+function deviationColor(T, s, k, out) {
+  const h = s.h[k], tol = T.tol ?? 0.05, inPart = T.mask[k];
+  const lo = inPart ? T.lo[k] : s.bottom, hi = inPart ? T.hi[k] : s.bottom;
+  if (h < lo - tol) return out.copy(DEV.gouge);
+  if (h > hi + tol && (inPart || T.flagOutside)) { const e = Math.min(1, (h - hi) / 2); return out.copy(DEV.ok).lerp(DEV.excess, 0.35 + 0.65 * e); }
+  return out.copy(inPart ? DEV.ok : DEV.off);
+}
+
 class StockMesh {
   constructor(stock, mats) {
     this.stock = stock; this.mats = mats;
@@ -251,6 +284,7 @@ class StockMesh {
       const ti = Math.min(s.tx - 1, Math.round(i * c / s.tc)), tj = Math.min(s.ty - 1, Math.round(j * c / s.tc));
       const tk = tj * s.tx + ti;
       if (heat) heatColor(s.T[tk], heat.lo, heat.hi, tmp);
+      else if (this.compare) deviationColor(this.compare, s, k, tmp);
       else {
         const cut = s.cut[k];
         // fresh-cut wood is paler, machined metal brighter; charred wood goes brown-black
@@ -272,7 +306,7 @@ class StockMesh {
       const x = (s.x0 + i * c) * MM, z = (s.y0 + j * c) * MM;
       WP.set([x, h * MM, z, x, s.bottom * MM, z], k * 6);
       const ti = Math.min(s.tx - 1, Math.round(i * c / s.tc)), tj = Math.min(s.ty - 1, Math.round(j * c / s.tc));
-      if (heat) heatColor(s.T[tj * s.tx + ti], heat.lo, heat.hi, tmp); else tmp.setRGB(base[0] * 0.92, base[1] * 0.92, base[2] * 0.92, THREE.SRGBColorSpace);
+      if (heat) heatColor(s.T[tj * s.tx + ti], heat.lo, heat.hi, tmp); else if (this.compare) tmp.copy(DEV.off); else tmp.setRGB(base[0] * 0.92, base[1] * 0.92, base[2] * 0.92, THREE.SRGBColorSpace);
       WC.set([tmp.r, tmp.g, tmp.b, tmp.r, tmp.g, tmp.b], k * 6);
     }
     wg.attributes.position.needsUpdate = wg.attributes.color.needsUpdate = true;
@@ -286,7 +320,8 @@ export class MillView {
   constructor(canvas) {
     this.canvas = canvas;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    r.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.tier = detectTier(r.getContext()); this.profile = PROFILES[this.tier];
+    r.setPixelRatio(Math.min(devicePixelRatio, this.profile.dpr));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.78;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.localClippingEnabled = true;
@@ -294,6 +329,7 @@ export class MillView {
     this.scene.background = new THREE.Color(0x0e0f11);
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.02, 40);
     this.post = new Post(r, this.scene, this.camera);
+    this.post.scale = this.profile.scale;
     this.cfg = { work: 9, wear: 1, shaft: true, dust: true };
     this.t = 0;
     this.controls = new OrbitControls(this.camera, canvas);
@@ -308,6 +344,7 @@ export class MillView {
     // transmission re-renders the opaque scene (~+6 ms at 2.4K); the 'fast' preset trades it for plain alpha glass
     this.post.onQuality = q => { const g = this.mats.glass, fast = q === 'fast';
       g.transmission = fast ? 0 : 1; g.transparent = fast; g.opacity = fast ? 0.16 : 1; g.needsUpdate = true; };
+    this.post.setQuality(this.profile.quality);
     this.lights();
     this.rig = { X: new THREE.Group(), Y: new THREE.Group(), Z: new THREE.Group(), S: new THREE.Group(), ZB: new THREE.Group(), fixed: new THREE.Group() };
     this.root = new THREE.Group();
@@ -384,12 +421,13 @@ export class MillView {
     work.shadow.mapSize.set(1024, 1024); work.shadow.bias = -0.0004; work.shadow.radius = 4;
     s.add(work, work.target);
     this.look = buildLook(this);
+    this.look.sun.shadow.mapSize.setScalar(this.profile.shadow);
   }
 
   async load(onProgress) {
     const pm = new THREE.PMREMGenerator(this.renderer);
     try {
-      const hdr = await new RGBELoader().loadAsync(BASE + 'models/factory_env.hdr');
+      const hdr = await new RGBELoader().loadAsync(BASE + this.profile.envHdr);
       this.scene.environment = pm.fromEquirectangular(hdr).texture; hdr.dispose();
     } catch { this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; }
     this.scene.environmentIntensity = 0.55;
@@ -462,13 +500,65 @@ export class MillView {
 
   setStock(stock) {
     if (this.stockMesh) this.tableFrame.remove(this.stockMesh.group, this.vise);
+    const compare = this.stockMesh?.compare;
     this.stockMesh = new StockMesh(stock, this.mats);
-    this.vise = buildVise(this.mats, stock.size);
+    if (compare && compare.lo.length === stock.h.length) this.stockMesh.compare = compare;
+    // the vise, or toe clamps drawn from the very boxes the collision check uses
+    this.vise = stock.fixture === 'clamps' ? buildClamps(this.mats, stock.size) : buildVise(this.mats, stock.size);
     this.tableFrame.add(this.stockMesh.group, this.vise);
     // table frame mm -> three: x right, y up, z toward column; place children with mm->m and axis swap
     for (const o of [this.stockMesh.group]) { o.scale.set(1, 1, 1); }
-    this.vise.position.set(FIXTURE.viseCenter[0] * MM, 0, FIXTURE.viseCenter[1] * MM);
+    if (stock.fixture !== 'clamps') this.vise.position.set(FIXTURE.viseCenter[0] * MM, 0, FIXTURE.viseCenter[1] * MM);
     this.stockMesh.group.position.set(0, 0, 0);
+  }
+
+  /** Colour the stock by deviation from the part model: {lo, hi, mask, tol, flagOutside} on the stock grid, or null. */
+  setCompare(target) {
+    if (!this.stockMesh) return;
+    this.stockMesh.compare = target;
+    this.stockMesh.update(true, null);
+  }
+
+  /** Issue markers in the table frame: [{at:[x,y,z] mm, sev:'error'|'warn', active}] */
+  setMarkers(list) {
+    if (!this.markers) { this.markers = new THREE.Group(); this.tableFrame.add(this.markers); }
+    for (const c of [...this.markers.children]) { this.markers.remove(c); c.geometry.dispose(); }
+    const ring = new THREE.TorusGeometry(MM * 3.2, MM * 0.7, 10, 32), dot = new THREE.SphereGeometry(MM * 1.6, 16, 12);
+    this.markerMats ??= {
+      error: new THREE.MeshBasicMaterial({ color: 0xd55e00, depthTest: false, transparent: true }),
+      warn: new THREE.MeshBasicMaterial({ color: 0xe69f00, depthTest: false, transparent: true }),
+    };
+    const placed = [];
+    for (const m of list || []) {
+      if (!m.at) continue;
+      // one ring per spot: issues within 4 mm of a ring already drawn share it (the active one always draws)
+      if (!m.active && placed.some(p => Math.hypot(p[0] - m.at[0], p[1] - m.at[1], p[2] - m.at[2]) < 4)) continue;
+      placed.push(m.at);
+      const mat = this.markerMats[m.sev] || this.markerMats.warn;
+      const r = new THREE.Mesh(ring.clone(), mat); r.rotation.x = Math.PI / 2;
+      const d = new THREE.Mesh(dot.clone(), mat);
+      for (const o of [r, d]) { o.position.set(m.at[0] * MM, m.at[2] * MM + MM * 0.5, m.at[1] * MM); o.renderOrder = 10; if (m.active) o.scale.setScalar(2.2); this.markers.add(o); }
+    }
+    ring.dispose(); dot.dispose();
+  }
+
+  /** Translucent ghost of the part model (BufferGeometry in table-frame mm), or null. */
+  setPartGhost(geo) {
+    if (this.ghost) {   // a group: translucent mesh + edge lines
+      this.tableFrame.remove(this.ghost);
+      for (const c of this.ghost.children) { c.geometry.dispose(); c.material.dispose(); }
+      this.ghost = null;
+    }
+    if (!geo) return;
+    const g = geo.clone(); g.scale(MM, MM, MM);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i); p.setXYZ(i, p.getX(i), z, y); }   // table (x,y,z) -> frame (x,z,y)
+    g.computeVertexNormals();
+    this.ghost = new THREE.Group();
+    this.ghost.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x56b4e9, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide })));
+    this.ghost.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: 0x56b4e9, transparent: true, opacity: 0.55, depthWrite: false })));
+    this.ghost.renderOrder = 5;
+    this.tableFrame.add(this.ghost);
   }
 
   setTool(tool) {

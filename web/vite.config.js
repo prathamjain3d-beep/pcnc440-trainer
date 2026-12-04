@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { packAssets } from './build/pack-assets.js';
 
 // Relative base so the site works under a GitHub Pages project URL
 // (https://<user>.github.io/<repo>/) as well as on a custom domain.
@@ -18,7 +19,7 @@ const saveRenders = {
 };
 
 export default defineConfig({
-  plugins: [saveRenders],
+  plugins: [saveRenders, packAssets()],
   base: './',
   build: {
     chunkSizeWarningLimit: 1500,
