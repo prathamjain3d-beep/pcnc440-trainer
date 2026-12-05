@@ -38,6 +38,27 @@ const GradeShader = {
     }`,
 };
 
+/**
+ * Depth of field that reuses the GTAO pass's depth buffer (rendered moments earlier in the same frame) instead of
+ * drawing the whole scene again into its own packed-depth target. Same depth, one full scene pass fewer.
+ * Falls back to BokehPass's own depth render whenever GTAO is off.
+ */
+class SharedDepthBokehPass extends BokehPass {
+  constructor(scene, camera, params, gtao) { super(scene, camera, params); this.gtao = gtao; }
+  render(renderer, writeBuffer, readBuffer, dt, mask) {
+    const share = this.gtao.enabled, m = this.materialBokeh, packing = share ? 0 : 1;
+    if (m.defines.DEPTH_PACKING !== packing) { m.defines.DEPTH_PACKING = packing; m.needsUpdate = true; }
+    this.uniforms.tDepth.value = share ? this.gtao.depthTexture : this.renderTargetDepth.texture;
+    if (!share) return super.render(renderer, writeBuffer, readBuffer, dt, mask);
+    this.uniforms.tColor.value = readBuffer.texture;
+    this.uniforms.nearClip.value = this.camera.near;
+    this.uniforms.farClip.value = this.camera.far;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    if (!this.renderToScreen) renderer.clear();
+    this.fsQuad.render(renderer);
+  }
+}
+
 export class Post {
   constructor(renderer, scene, camera) {
     this.r = renderer; this.scene = scene; this.camera = camera;
@@ -53,7 +74,7 @@ export class Post {
     c.addPass(this.gtao);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 0.95);
     c.addPass(this.bloom);
-    this.dof = new BokehPass(scene, camera, { focus: 1.5, aperture: 0.0016, maxblur: 0.006 });
+    this.dof = new SharedDepthBokehPass(scene, camera, { focus: 1.5, aperture: 0.0016, maxblur: 0.006 }, this.gtao);
     c.addPass(this.dof);
     c.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);

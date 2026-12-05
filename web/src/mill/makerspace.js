@@ -135,7 +135,10 @@ function pathPilotTex() {
 export function buildMakerspace(view) {
   RectAreaLightUniformsLib.init();
   TEX_MAX = view.profile?.roomTex || 2048; PROP_MAX = view.profile?.propTex || 1024;
-  const root = new THREE.Group(); root.name = 'makerspace';
+  // the room is assembled off-scene; MS.ready resolves once every texture, prop and the HDRI has arrived and the
+  // images are decoded, so main.js can compile it in the background and switch it in whole (no pop-in freezes)
+  const texM = new THREE.LoadingManager(), texDone = new Promise(r => { texM.onLoad = r; }); TL.manager = texM;
+  const root = new THREE.Group(); root.name = 'makerspace'; root.visible = false;
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0, ...o });
   const mats = {
     wall: pbr('painted_plaster_wall', [3, 2], { color: 0xe4e1db }), ceil: pbr('white_plaster_02', [8, 6], { color: 0xe6e5e1 }), duct: M(0xe8e8e6, { roughness: 0.55, metalness: 0.3 }),
@@ -307,9 +310,9 @@ export function buildMakerspace(view) {
   root.traverse(o => { if (o.userData.decal) o.scale.x *= -1; });
   const MS = { root, mats, areas, day, leds, screenTex, floor };
   // ---- scanned props (world coordinates, not mirrored), snapped to their support surface
-  const props = new THREE.Group(); props.name = 'makerspace-props'; view.scene.add(props); MS.props = props;
+  const props = new THREE.Group(); props.name = 'makerspace-props'; props.visible = false; MS.props = props;
   // scanned props ship 1K textures plus .512/.256 copies; ask for the size this device will keep
-  const pm = new THREE.LoadingManager(), pv = PROP_MAX >= 1024 ? '' : PROP_MAX >= 512 ? '.512' : '.256';
+  const pm = new THREE.LoadingManager(), propsDone = new Promise(r => { pm.onLoad = r; }), pv = PROP_MAX >= 1024 ? '' : PROP_MAX >= 512 ? '.512' : '.256';
   if (pv) pm.setURLModifier(u => u.replace(/(\/textures\/[^/?]+_1k)\.jpg$/, `$1${pv}.jpg`));
   const gl = new GLTFLoader(pm), TOP = FY + 0.955, BENCH = FY + 0.9;
   // Some Poly Haven files are packs (several variants laid side by side). pickOne keeps a single item:
@@ -372,11 +375,12 @@ export function buildMakerspace(view) {
   tile('modular_airduct_rectangular_01', 0.7, CEIL - 0.7, -4.5, 6);
   tile('modular_airduct_circular_01', -1.55, CEIL - 0.6, -4.5, 6);
   // ---- real scanned university-workshop HDRI: reflections + the rest of the makerspace beyond this corner
-  new RGBELoader().load(`${ASSETS}hdri/${view.profile?.roomHdr || 'university_workshop_4k.hdr'}`, hdr => {
+  const envDone = new Promise(res => new RGBELoader().load(`${ASSETS}hdri/${view.profile?.roomHdr || 'university_workshop_4k.hdr'}`, hdr => {
     const pm = new THREE.PMREMGenerator(view.renderer);
-    MS.env = pm.fromEquirectangular(hdr).texture; hdr.mapping = THREE.EquirectangularReflectionMapping; MS.envBg = hdr;
-    MS.onEnv?.();
-  });
+    MS.env = pm.fromEquirectangular(hdr).texture;
+    pm.dispose(); hdr.dispose();   // only the prefiltered cube map is drawn; the equirect source was up to 64 MB
+    MS.onEnv?.(); res();
+  }, undefined, () => res()));
   // ---- animation + occluder fading
   const curtainPos = curtain.geometry.attributes.position, cBase = Float32Array.from(curtainPos.array);
   const fadeState = new Map();
@@ -417,6 +421,23 @@ export function buildMakerspace(view) {
   };
   screenTex.userData.draw({ prog: null, mode: 'idle', coolant: false, state: 'OFF', workPos: () => [0, 0, 0], refd: {}, units: 'in', spinDir: 0, rpm: 0, tool: 0 });
   MS.setVisible = v => { root.visible = v; props.visible = v; };
-  view.scene.add(root);
+  MS.attached = false;
+  MS.attach = () => { if (!MS.attached) { view.scene.add(root, props); MS.attached = true; } };
+  MS.ready = Promise.all([texDone, propsDone, envDone]).then(async () => {
+    // upload every texture to the GPU now, one per frame, so ~100 JPEG uploads (~0.9 s together) never land in a
+    // single frame when the room is switched in. Resize first, so nothing has to be uploaded twice.
+    fitTextures(root, TEX_MAX);
+    const texs = new Map();   // one upload per Source: clones share it
+    for (const g of [root, props]) g.traverse(o => {
+      if (!o.isMesh) return;
+      for (const m of [].concat(o.material)) for (const k in m) { const t = m[k]; if (t?.isTexture && t.image && !texs.has(t.source)) texs.set(t.source, t); }
+    });
+    const imgs = [...texs.values()].map(t => t.image).filter(i => i instanceof HTMLImageElement);
+    await Promise.all(imgs.map(i => i.decode().catch(() => {})));
+    for (const t of texs.values()) {
+      await new Promise(requestAnimationFrame);
+      view.renderer.initTexture(t);
+    }
+  });
   return MS;
 }

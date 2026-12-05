@@ -324,6 +324,10 @@ export class MillView {
     r.setPixelRatio(Math.min(devicePixelRatio, this.profile.dpr));
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.78;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    // shadow maps are redrawn by updateShadows() only when a caster or a shadow light changed; three's default
+    // redraws all five for every scene draw (main pass, GTAO normals, DOF depth, reflections) every frame
+    r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    canvas.addEventListener('webglcontextrestored', () => { r.shadowMap.needsUpdate = true; });
     r.localClippingEnabled = true;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0e0f11);
@@ -681,7 +685,21 @@ export class MillView {
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * Compiles every material in the scene in the background (KHR_parallel_shader_compile). Shader variants depend on
+   * the target being drawn to (the composer's linear, un-tone-mapped buffer, not the canvas), so compile against it.
+   */
+  async precompile() {
+    const r = this.renderer;
+    this.scene.updateMatrixWorld();
+    r.setRenderTarget(this.post.composer.readBuffer);
+    const done = r.compileAsync(this.scene, this.camera);   // variants are chosen synchronously, linking runs async
+    r.setRenderTarget(null);
+    await done;
+  }
+
   render(dt) {
+    if (this.hold) return;   // a scene change is compiling in the background: keep the last frame on screen
     if (this.camGoal) {
       const k = Math.min(1, dt * 3.5);
       this.camera.position.lerp(this.camGoal.pos, k); this.controls.target.lerp(this.camGoal.tgt, k);
@@ -691,7 +709,70 @@ export class MillView {
     this.afterControls?.();   // cinema camera roll / tilt (operator shake)
     this.t += dt;
     this.look?.update(dt, this.t);
+    this.updateShadows();
     this.post.render(dt, this.camera.position.distanceTo(this.controls.target));
+  }
+
+  /**
+   * Redraws a light's shadow map only when something it can see changed, and then once per frame instead of once
+   * per scene draw. Per caster: transform, geometry (stock cutting bumps its version), draw range, material;
+   * per light: pose, cone and map settings, all compared value by value. A changed caster marks every shadow light
+   * whose frustum holds it now or held it last frame, which is exactly the set of maps it can appear in. Reading a
+   * lesson or orbiting the camera redraws nothing; the room clock ticking redraws only the sun's map.
+   */
+  updateShadows() {
+    const S = this._shadow ??= { rec: new Map(), frame: 0 };
+    const frame = ++S.frame, lights = [], dirty = [];   // dirty: world spheres (old and new) of changed casters
+    this.scene.updateMatrixWorld();
+    const same = (r, vals) => {
+      let d = r.v.length !== vals.length;
+      for (let k = 0; k < vals.length; k++) if (r.v[k] !== vals[k]) { r.v[k] = vals[k]; d = true; }
+      if (r.v.length !== vals.length) r.v.length = vals.length;
+      return !d;
+    };
+    const vals = [];
+    this.scene.traverseVisible(o => {
+      vals.length = 0;
+      if (o.isLight) {
+        if (!o.castShadow) return;
+        const s = o.shadow, c = s.camera;
+        s.autoUpdate = false;
+        vals.push(...o.matrixWorld.elements, ...(o.target ? o.target.matrixWorld.elements : []), o.angle ?? 0, o.penumbra ?? 0, o.distance ?? 0,
+          s.mapSize.x, s.mapSize.y, s.bias, s.normalBias, s.radius, s.focus ?? 1, c.near, c.far, c.left ?? 0, c.right ?? 0, c.top ?? 0, c.bottom ?? 0);
+        let r = S.rec.get(o); const fresh = !r;
+        if (fresh) S.rec.set(o, r = { v: [], frame, light: true });
+        if (!same(r, vals) || fresh || r.frame !== frame - 1) s.needsUpdate = true;
+        r.frame = frame; lights.push(o);
+      } else if (o.castShadow && (o.isMesh || o.isPoints || o.isLine)) {
+        const g = o.geometry, p = g.attributes.position;
+        vals.push(...o.matrixWorld.elements, g.id, p ? p.version : -1, g.index ? g.index.version : -1, g.drawRange.start, g.drawRange.count);
+        if (o.isInstancedMesh) vals.push(o.count, o.instanceMatrix.version);
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) vals.push(m.id, m.version);
+        let r = S.rec.get(o); const fresh = !r;
+        if (fresh) S.rec.set(o, r = { v: [], frame, sphere: new THREE.Sphere() });
+        const changed = !same(r, vals) || fresh || r.frame !== frame - 1;   // new, edited, or reappeared
+        r.frame = frame;
+        if (changed) {
+          if (!fresh) dirty.push(r.sphere.clone());                        // where it was (it may have left a frustum)
+          if (o.isInstancedMesh) { o.computeBoundingSphere(); r.sphere.copy(o.boundingSphere); }
+          else { if (!g.boundingSphere || o.isPoints || o.isLine) g.computeBoundingSphere(); r.sphere.copy(g.boundingSphere); }
+          r.sphere.applyMatrix4(o.matrixWorld); dirty.push(r.sphere);
+        }
+      }
+    });
+    for (const [o, r] of S.rec) if (r.frame !== frame) {                   // hidden, removed or no longer casting
+      if (!r.light && r.frame === frame - 1) dirty.push(r.sphere);
+      if (r.frame < frame - 1) S.rec.delete(o);
+    }
+    let any = false;
+    for (const L of lights) {
+      if (!L.shadow.needsUpdate && dirty.length) {
+        L.shadow.updateMatrices(L); const f = L.shadow.getFrustum();
+        if (dirty.some(s => f.intersectsSphere(s))) L.shadow.needsUpdate = true;
+      }
+      any ||= L.shadow.needsUpdate;
+    }
+    if (any) this.renderer.shadowMap.needsUpdate = true;
   }
 
   pick(ev) {

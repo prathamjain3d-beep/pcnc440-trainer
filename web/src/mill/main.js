@@ -662,10 +662,14 @@ function loop(now) {
 
 // ---------------------------------------------------------------- environment
 /** NYU Makerspace CNC corner (rebuilt from the Matterport tour) vs. the minimal studio shop. */
+let wantRoom = false;
 function setEnvironment(ms) {
   const L = view.look, sc = view.scene;
   // the room is built on first use: light profiles start in the studio and never download it unless asked
   if (ms && !view.ms) view.ms = buildMakerspace(view);
+  wantRoom = !!ms;
+  // until every room asset has arrived, the studio shows; switchRoom() then swaps the whole room in at once
+  if (ms && !view.ms.attached) { view.ms.pending ??= view.ms.ready.then(switchRoom); ms = false; }
   view.ms?.setVisible(ms);
   // the volumetric sun shaft suits the dark studio; indoors it slices through the machine, so it is off there
   view.cfg.shaft = !ms; view.setMode(view.mode);
@@ -691,7 +695,22 @@ function setEnvironment(ms) {
   }
 }
 // the settings "room" toggle leaves the isolated world first, so the two never fight over lights
-window.__setEnvironment = v => { if (iso?.active) { iso.set(false); $('isolate').checked = false; } setEnvironment(v); };
+window.__setEnvironment = v => { if (iso?.active) { iso.set(false); $('isolate').checked = false; } withCompile(() => setEnvironment(v)); };
+/** The room arrived complete: put it in the scene and switch to it (if still wanted) with shaders built off-frame. */
+function switchRoom() {
+  view.ms.attach();
+  fitTextures(view.ms.root, view.profile.roomTex);
+  return withCompile(() => setEnvironment(wantRoom));
+}
+/**
+ * Applies a scene change whose new shaders (lights, environment, materials) would otherwise compile inside the next
+ * frame and freeze the page for seconds on Windows/ANGLE. The last frame stays on screen while they build in the
+ * background; the UI keeps running.
+ */
+async function withCompile(change) {
+  view.hold = true;
+  try { change(); await view.precompile(); } finally { view.hold = false; }
+}
 
 // ---------------------------------------------------------------- cinema UI
 function buildCinemaUI() {
@@ -788,6 +807,10 @@ async function boot() {
   buildFaults(); buildBOM();
   view.setStock(m.stock);
   fitTextures(view.scene, view.profile.roomTex);   // procedural maps too, before anything is uploaded
+  // build every shader in the background while the loading screen is still up, then draw one frame behind it
+  // (post-pass variants), so the first visible frames are smooth and the camera fly-in actually animates
+  await view.precompile();
+  view.render(0);
   $('loading').hidden = true;
   startLesson(0);
   setCam('overview');
