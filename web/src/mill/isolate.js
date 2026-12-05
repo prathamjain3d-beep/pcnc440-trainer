@@ -60,6 +60,15 @@ function gridTex() {
   return t;
 }
 
+/** Meshes of an architecture unit that fade out (single-material meshes). */
+function fadeMeshes(o, fn) { o.traverse(m => { if (m.isMesh && m.material && !Array.isArray(m.material)) fn(m); }); }
+/** A transparent copy of the mesh's material, made once and reused, so its shader is built once (and can be warmed). */
+function fadeClone(m) {
+  if (m.userData.isoFade?.src !== m.material) { const cl = m.material.clone(); cl.transparent = true; m.userData.isoFade = { src: m.material, cl }; }
+  return m.userData.isoFade.cl;
+}
+const isArch = o => { const bb = new THREE.Box3().setFromObject(o); if (bb.isEmpty()) return false; const s = bb.getSize(new THREE.Vector3()); return Math.max(s.x, s.y, s.z) > ARCH; };
+
 function buildWorld(view) {
   const world = new THREE.Group(); world.name = 'isolate-world'; world.visible = false;
   const sz = view.renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -128,6 +137,8 @@ export function createIsolate(view, { restoreEnv }) {
   const I = { active: false, T: 0 };
   let units = [], lights = [], stash = null;
   const L = () => view.look, sc = view.scene;
+  // the studio set hidden at the reveal (its area lights included)
+  const studio = Lk => [Lk.floor, Lk.outer, Lk.wall, ...(Lk.tubes || []), ...(Lk.housings || []), ...(Lk.areas || [])].filter(Boolean);
 
   function enter() {
     const ms = view.ms, roomOn = !!ms?.root.visible;
@@ -142,7 +153,7 @@ export function createIsolate(view, { restoreEnv }) {
       const pivot = new THREE.Group(); pivot.position.copy(c); vortex.add(pivot); pivot.attach(o);
       const u = { ...save, pivot, c, arch: Math.max(size.x, size.y, size.z) > ARCH, big: Math.max(size.x, size.y, size.z) };
       if (u.arch) {
-        u.mats = []; o.traverse(m => { if (m.isMesh && m.material && !Array.isArray(m.material)) { const cl = m.material.clone(); cl.transparent = true; u.mats.push([m, m.material, cl, cl.opacity]); m.material = cl; } });
+        u.mats = []; fadeMeshes(o, m => { const cl = fadeClone(m); cl.opacity = m.material.opacity; cl.depthWrite = m.material.depthWrite; u.mats.push([m, m.material, cl, cl.opacity, m.castShadow]); m.material = cl; });
         const out = new THREE.Vector3(c.x - AX, 0, c.z - AZ); if (out.lengthSq() < 1e-4) out.set(0, 0, 1);
         u.dir = c.y > 2.4 ? new THREE.Vector3(0, 2.2, 0) : size.y < 0.3 ? new THREE.Vector3(0, -0.8, 0) : out.normalize().multiplyScalar(3.5);
       } else {
@@ -164,7 +175,7 @@ export function createIsolate(view, { restoreEnv }) {
   function exit() {
     for (const u of units) {
       u.parent.add(u.o); u.o.position.copy(u.pos); u.o.quaternion.copy(u.q); u.o.scale.copy(u.s);
-      u.mats?.forEach(([m, orig]) => { m.material = orig; });
+      u.mats?.forEach(([m, orig, , , cs]) => { m.material = orig; m.castShadow = cs; });
       vortex.remove(u.pivot);
     }
     for (const l of lights) { l.parent.add(l.o); l.o.position.copy(l.pos); l.o.quaternion.copy(l.q); l.o.scale.copy(l.s); l.o.intensity = l.i0; }
@@ -175,6 +186,28 @@ export function createIsolate(view, { restoreEnv }) {
     restoreEnv(stash.roomOn);   // re-applies sun, hemi, environment, fog and the studio set for that room
     I.active = false;
   }
+
+  /**
+   * Builds, in the background, the shaders isolate will need: the fading room clones, and every material under the
+   * isolate world's lights (3 more lights and a shadow change every program). Otherwise they are built mid-animation
+   * (~30 programs, a multi-second freeze at the reveal). Call after any change to the scene's environment or room.
+   */
+  I.warm = () => {
+    if (I.active) return Promise.resolve();
+    const swaps = [];
+    if (view.ms?.attached) for (const parent of [view.ms.root, view.ms.props]) for (const o of parent.children)
+      if (!o.isLight && isArch(o)) fadeMeshes(o, m => { swaps.push([m, m.material]); m.material = fadeClone(m); });
+    // each precompile's synchronous part picks the variants for the light set at that moment; mirror update():
+    const jobs = [view.precompile()];   // the vortex: fading clones under the room's own lights
+    const Lk = L(), hid = studio(Lk).map(o => [o, o.visible]), sunVis = Lk.sun.visible;
+    W.world.visible = true; for (const [o] of hid) o.visible = false;
+    jobs.push(view.precompile());       // the reveal: isolate lights on, studio set (and its area lights) off
+    Lk.sun.visible = false;
+    jobs.push(view.precompile());       // after T_DONE: sun off too
+    Lk.sun.visible = sunVis; W.world.visible = false; for (const [o, v] of hid) o.visible = v;
+    for (const [m, mat] of swaps) m.material = mat;
+    return Promise.all(jobs);
+  };
 
   I.set = on => { if (on && !I.active) enter(); else if (!on && I.active) exit(); };
 
@@ -248,7 +281,7 @@ export function createIsolate(view, { restoreEnv }) {
     const rv = ease((T - T_REVEAL) / 2.0);
     if (T >= T_REVEAL && !W.world.visible) {
       W.world.visible = true;
-      for (const o of [Lk.floor, Lk.outer, Lk.wall, ...(Lk.tubes || []), ...(Lk.housings || []), ...(Lk.areas || [])]) if (o) o.visible = false;
+      for (const o of studio(Lk)) o.visible = false;
       Lk.shaft.visible = false; Lk.dust.visible = false;
       sc.background = new THREE.Color(0x020203);
     }

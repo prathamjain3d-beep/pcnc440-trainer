@@ -39,6 +39,24 @@ const GradeShader = {
 };
 
 /**
+ * Replaces NaN / Inf pixels (a degenerate normal, or a highlight past half-float range) before bloom and DOF.
+ * Their blurs would otherwise spread one bad pixel into flickering black squares as the camera moves.
+ * Tests the exponent bits: ANGLE's D3D compiler may optimise isnan() away.
+ */
+const SanitizeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tDiffuse; varying vec2 vUv;
+    bool bad(float x){ return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u; }
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (bad(c.r) || bad(c.g) || bad(c.b) || bad(c.a)) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = c;
+    }`,
+};
+
+/**
  * Depth of field that reuses the GTAO pass's depth buffer (rendered moments earlier in the same frame) instead of
  * drawing the whole scene again into its own packed-depth target. Same depth, one full scene pass fewer.
  * Falls back to BokehPass's own depth render whenever GTAO is off.
@@ -72,6 +90,7 @@ export class Post {
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     this.gtao.blendIntensity = 1.0;
     c.addPass(this.gtao);
+    c.addPass(new ShaderPass(SanitizeShader));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 0.95);
     c.addPass(this.bloom);
     this.dof = new SharedDepthBokehPass(scene, camera, { focus: 1.5, aperture: 0.0016, maxblur: 0.006 }, this.gtao);

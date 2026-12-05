@@ -73,6 +73,24 @@ function sectionable(mat, uni) {
   mat.userData.heatColor = new THREE.Color(0.2, 0.2, 0.25);
   return mat;
 }
+/**
+ * The cutaway section plane, built into the shader permanently and switched by the uSection uniform. Toggling
+ * three's material.clippingPlanes instead creates new shader programs on the first cutaway (a multi-second freeze).
+ * Same test three uses: the plane in view space (uClipV), discard fragments on its negative side.
+ * Must be applied last, after sectionable/applyWear, so clones built the same way share the program.
+ */
+function cuttable(mat, uni) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.call(mat, sh, r);
+    sh.uniforms.uSection = uni.uSection; sh.uniforms.uClipV = uni.uClipV;
+    const decl = (sh.fragmentShader.includes('uniform float uSection;') ? '' : 'uniform float uSection; ') + 'uniform vec4 uClipV;\n';
+    sh.fragmentShader = decl + sh.fragmentShader.replace('#include <clipping_planes_fragment>',
+      '#include <clipping_planes_fragment>\n if (uSection > 0.5 && dot(vViewPosition, uClipV.xyz) > uClipV.w) discard;');
+  };
+  mat.customProgramCacheKey = () => 'cut|' + key;
+  return mat;
+}
 
 export function heatColor(t, lo = 20, hi = 80, out = new THREE.Color()) {
   // perceptual sequential ramp (dark blue -> teal -> yellow -> orange -> red-white)
@@ -340,7 +358,7 @@ export class MillView {
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.12; this.controls.maxDistance = 6;
     this.controls.maxPolarAngle = Math.PI * 0.53;
-    this.uni = { uSection: { value: 0 }, uHeat: { value: 0 } };
+    this.uni = { uSection: { value: 0 }, uHeat: { value: 0 }, uClipV: { value: new THREE.Vector4() } };
     this.mode = 'real';
     this.clip = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.0045);
     this.maps = makeMaps();
@@ -408,6 +426,7 @@ export class MillView {
     };
     U.uWear = U.uWear || { value: 1 };
     for (const [k, w] of Object.entries(W)) applyWear(this.mats[k], { scale: 1, ...w }, U);
+    for (const m of Object.values(this.mats)) cuttable(m, U);
     this.glassEdge = new THREE.LineBasicMaterial({ color: 0xd8efe9, transparent: true, opacity: 0.32, depthWrite: false });
     this.xray = new THREE.ShaderMaterial({ // fresnel glass for shells
       uniforms: { c: { value: new THREE.Color(0x8fd3ff) }, a: { value: 0.32 } },
@@ -590,8 +609,6 @@ export class MillView {
     }
     this.internals?.setVisible(xray || cut);
     this.cab?.setVisible(xray || cut);
-    // only recompile shaders when the section plane is switched on/off
-    if (this._cut !== cut) { this._cut = cut; const planes = cut ? [this.clip] : []; for (const m of Object.values(this.mats)) { m.clippingPlanes = planes; m.needsUpdate = true; } }
     this.cfg = this.cfg || { work: 9, wear: 1, shaft: true, dust: true };
     this.workLight.intensity = heat ? 0 : this.cfg.work;
     const atmos = !(xray || heat);
@@ -637,7 +654,10 @@ export class MillView {
       heatColor(t, 20, 80, tmp);
       u.baseMat.userData.heatColor.copy(tmp);
       // shared material: per-mesh colour via a cloned material on demand
-      if (!u.heatMat) { u.heatMat = u.baseMat.clone(); u.heatMat.userData.heatColor = tmp.clone(); sectionable(u.heatMat, this.uni); }
+      if (!u.heatMat) { u.heatMat = u.baseMat.clone(); u.heatMat.userData.heatColor = tmp.clone(); sectionable(u.heatMat, this.uni);
+        // same shader chain as the base material, so heat mode reuses its compiled program
+        if (u.baseMat.userData.wear) applyWear(u.heatMat, u.baseMat.userData.wear, this.uni);
+        cuttable(u.heatMat, this.uni); }
       u.heatMat.userData.heatColor.copy(tmp);
       o.material = this.mode === 'heat' ? u.heatMat : (this.mode === 'xray' ? o.material : u.baseMat);
     }
@@ -710,7 +730,12 @@ export class MillView {
     this.t += dt;
     this.look?.update(dt, this.t);
     this.updateShadows();
-    this.post.render(dt, this.camera.position.distanceTo(this.controls.target));
+    if (this.uni.uSection.value) {   // section plane into view space for this frame's camera (see cuttable)
+      this.camera.updateMatrixWorld();
+      const p = (this._clipV ??= new THREE.Plane()).copy(this.clip).applyMatrix4(this.camera.matrixWorldInverse);
+      this.uni.uClipV.value.set(p.normal.x, p.normal.y, p.normal.z, p.constant);
+    }
+    this.post.render(dt,this.camera.position.distanceTo(this.controls.target));
   }
 
   /**

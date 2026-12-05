@@ -710,6 +710,7 @@ function switchRoom() {
 async function withCompile(change) {
   view.hold = true;
   try { change(); await view.precompile(); } finally { view.hold = false; }
+  iso?.warm();   // isolate's variants for this environment, in the background
 }
 
 // ---------------------------------------------------------------- cinema UI
@@ -812,6 +813,7 @@ async function boot() {
   await view.precompile();
   view.render(0);
   $('loading').hidden = true;
+  iso.warm();
   startLesson(0);
   setCam('overview');
   syncMode();
