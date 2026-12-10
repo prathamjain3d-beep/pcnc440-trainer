@@ -130,7 +130,7 @@ function setMaterial(mat, rebuild = true) {
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const LESSONS = [
   {
-    title: 'Meet the PCNC 440', sub: 'What moves, what stays still', setup: () => { setupOff(); },
+    title: 'Meet the PCNC 440', shots: ['ballscrew', 'belt'], sub: 'What moves, what stays still', setup: () => { setupOff(); },
     steps: [
       { say: 'Drag to look around. <b>Click the table</b>, the ground cast-iron plate that holds the work. It moves left and right: that is the <b>X axis</b>.', done: E => E.pick(p => p.mat === 'table') },
       { say: 'The table rides on the <b>saddle</b>, which moves toward and away from you: the <b>Y axis</b>. Now <b>click the head</b>, the white casting that carries the spindle up and down: the <b>Z axis</b>.', done: E => E.pick(p => p.grp === 'Z' || p.grp === 'S') },
@@ -140,7 +140,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Power on', sub: 'Manual 3.5, Power On procedure', setup: () => { setupOff(); view.setMode('real'); syncMode(); },
+    title: 'Power on', shots: ['cabinet', 'screen'], sub: 'Manual 3.5, Power On procedure', setup: () => { setupOff(); view.setMode('real'); syncMode(); },
     steps: [
       { say: 'Everything is off. Turn the <b>Main Disconnect</b> to ON.', hl: '#btnDisc', done: () => m.disconnect },
       { say: 'The E-stop is pressed in. <b>Twist the red E-stop</b> to release it (click it).', hl: '#btnEstop', done: () => !m.estop },
@@ -149,7 +149,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Reference the mill', sub: 'Manual 4.2.1 and 5.1.1', setup: () => { setupPowered(); m.needReset = false; },
+    title: 'Reference the mill', shots: ['ballscrew', 'stepper'], sub: 'Manual 4.2.1 and 5.1.1', setup: () => { setupPowered(); m.needReset = false; },
     steps: [
       { say: 'Without a reference the mill does not know where it is, so it has no soft limits. Click <b>REF Z first</b>: it lifts the tool as far as possible from the work.', hl: '#refz', done: () => m.refd.z,
         check: E => E.has('refStart', e => e.zFirst) ? 'You referenced X or Y before Z. With a tool in the spindle that can drag it through the work. Always Ref Z first.' : null },
@@ -157,7 +157,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Jog the axes', sub: 'Manual 4.3, keyboard and jog buttons', setup: () => { setupRefd(); m.pos = { x: -127, y: -79.375, z: -30 }; },
+    title: 'Jog the axes', shots: ['ballscrew', 'tslots'], sub: 'Manual 4.3, keyboard and jog buttons', setup: () => { setupRefd(); m.pos = { x: -127, y: -79.375, z: -30 }; },
     steps: [
       { say: 'Hold <b>→</b> (or X+) to jog X plus. Look closely: the <b>table moves left</b>, the tool stays put.', hl: '[data-jog="x,1"]', done: E => E.has('jog', e => e.axis === 'x' && e.dir > 0) && m.pos.x > -120 },
       { say: 'Hold <b>↑</b> (Y+). The table comes <b>toward you</b>.', hl: '[data-jog="y,1"]', done: E => E.has('jog', e => e.axis === 'y' && e.dir > 0) && m.pos.y > -70 },
@@ -166,7 +166,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Run the spindle', sub: 'Manual 4.4, spindle and belt range', setup: () => { setupRefd(); m.changeTool(1); view.setTool(m.tools[1]); m.pos = { x: -127, y: -79.375, z: -20 }; },
+    title: 'Run the spindle', shots: ['belt', 'nose'], sub: 'Manual 4.4, spindle and belt range', setup: () => { setupRefd(); m.changeTool(1); view.setTool(m.tools[1]); m.pos = { x: -127, y: -79.375, z: -20 }; },
     steps: [
       { say: 'The belt is on the <b>HI</b> pulleys (650 to 10,000 RPM). LO (300 to 4500) gives more torque for steel. Type <b>3000</b> in RPM and press Enter.', hl: '#rpmIn', done: () => m.rpmSet === 3000 },
       { say: 'Click <b>FWD</b>. Listen to the spindle and watch the RPM climb.', hl: '#btnFwd', done: () => m.rpm > 2900 },
@@ -174,7 +174,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Set the work offset', sub: 'Manual 5.1.6, touch off with paper', setup: () => { setupRefd(); m.pos = { x: C.x + 12, y: C.y - 9, z: -150 }; view.setTool(null); },
+    title: 'Set the work offset', shots: ['nose', 'tslots'], sub: 'Manual 5.1.6, touch off with paper', setup: () => { setupRefd(); m.pos = { x: C.x + 12, y: C.y - 9, z: -150 }; view.setTool(null); },
     steps: [
       { say: 'The work offset tells the mill where your part is. Type <b>0</b> in T and click <b>M6 G43</b>: the spindle is empty, so no tool length is applied.', hl: '#btnM6', done: E => E.has('tool', e => e.t === 0) },
       { say: 'Jog Z down until the <b>spindle nose pinches the paper</b> on top of the block. Finish with .001 steps. The light under the view turns green when the paper is pinched.', hl: '[data-jog="z,-1"]', done: () => { const g = m.gap(); return g !== null && g <= 0.1 && g >= -0.03; } },
@@ -185,7 +185,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Measure tool lengths', sub: 'Manual 5.1.7, Touch Z', setup: () => { setupRefd(); m.offsets.G54 = [C.x, C.y, m.stock.top - SPEC.noseToTableMax]; m.pos = { x: C.x, y: C.y, z: -60 }; },
+    title: 'Measure tool lengths', shots: ['nose', 'macroCut'], sub: 'Manual 5.1.7, Touch Z', setup: () => { setupRefd(); m.offsets.G54 = [C.x, C.y, m.stock.top - SPEC.noseToTableMax]; m.pos = { x: C.x, y: C.y, z: -60 }; },
     steps: [
       { say: 'Type <b>1</b> in T and click <b>M6 G43</b>. Tool 1 is the 3/8" end mill in its TTS holder.', hl: '#btnM6', done: () => m.tool === 1 },
       { say: 'Jog down until the <b>tool tip pinches the paper</b>. Use the .001 step at the end.', hl: '[data-jog="z,-1"]', done: () => { const g = m.gap(); return g !== null && g <= 0.1 && g >= -0.03; } },
@@ -194,7 +194,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Make your first part', sub: 'Manual 5.1.8: pocket, then engrave PCNC', setup: () => { setupReady('pine', [1, 2]); loadProgram('first_part.ngc'); },
+    title: 'Make your first part', shots: ['macroCut', 'chips'], sub: 'Manual 5.1.8: pocket, then engrave PCNC', setup: () => { setupReady('pine', [1, 2]); loadProgram('first_part.ngc'); },
     steps: [
       { say: 'The pocket and engrave program is loaded (blue lines show the path). Drag <b>Maxvel</b> down to <b>0 %</b>: the program will start but nothing will move.', hl: '#ovMax', done: () => m.maxvel <= 0.01 },
       { say: 'Click <b>Cycle start</b>. The spindle starts.', hl: '#btnCycle', done: E => E.has('cycleStart') },
@@ -204,7 +204,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Feeds, speeds and heat', sub: 'Aluminium 6061 with a carbide end mill', setup: () => { setupReady('al6061', [4, 3]); loadProgram('aluminium_slot_drill.ngc'); },
+    title: 'Feeds, speeds and heat', shots: ['chips', 'macroCut'], sub: 'Aluminium 6061 with a carbide end mill', setup: () => { setupReady('al6061', [4, 3]); loadProgram('aluminium_slot_drill.ngc'); },
     steps: [
       { say: 'Switch to the <b>Heat</b> view, then click <b>Cycle start</b>.', hl: '[data-mode="heat"]', done: E => view.mode === 'heat' && E.has('cycleStart') },
       { say: 'While it slots, push the <b>Feed</b> override to <b>150 %</b>. Watch spindle load climb toward the 0.75 hp limit.', hl: '#ovFeed', done: () => m.feedOv >= 1.45 && m.load.cutting && m.load.loadPct > 70,
@@ -214,7 +214,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Stop a crash', sub: 'E-stop, recover, reference again', setup: () => { setupReady('pine', [1]); m.toolLen[1] = 0; m.tlo = 0; m.interp.tlo = 0; loadProgram('first_part.ngc'); },
+    title: 'Stop a crash', shots: ['glass', 'hero'], sub: 'E-stop, recover, reference again', setup: () => { setupReady('pine', [1]); m.toolLen[1] = 0; m.tlo = 0; m.interp.tlo = 0; loadProgram('first_part.ngc'); },
     steps: [
       { say: 'Someone forgot to measure Tool 1: its length is 0 in the tool table, so the mill thinks the tip is 3.2 in higher than it is. Look at the toolpath: it dives into the vise. Set <b>Maxvel to 10 %</b> and click <b>Cycle start</b>.', hl: '#ovMax', done: E => E.has('cycleStart') && m.maxvel <= 0.15 },
       { say: 'Watch the tool come down. Before it hits, press the <b>E-stop</b>.', hl: '#btnEstop', done: E => E.has('estop', e => e.pressed) && !E.has('crash'),
@@ -224,7 +224,7 @@ const LESSONS = [
     ],
   },
   {
-    title: 'Spindle won\'t turn', sub: 'Troubleshooting, Tormach knowledge base', setup: () => { setupReady('pine', [1]); setFault('F1', true); },
+    title: 'Spindle won\'t turn', shots: ['cabinet', 'belt'], sub: 'Troubleshooting, Tormach knowledge base', setup: () => { setupReady('pine', [1]); setFault('F1', true); },
     steps: [
       { say: 'The operator says the spindle will not start. Set RPM to 2000 and click <b>FWD</b>. Watch the RPM readout.', hl: '#btnFwd', done: E => m.spinDir !== 0 && m.rpm < 5 && E.has('spindle', e => e.on) },
       { say: 'Axes jog, so 48 V and the MX3660 are fine. Switch to the <b>Engineering</b> view and scroll to the live schematic: follow the spindle supply from the disconnect to the BLDC drive.', hl: '[data-mode="engineering"]', done: () => view.mode === 'engineering' },
@@ -251,7 +251,11 @@ function startLesson(i) {
   L.i = (i + LESSONS.length) % LESSONS.length; L.step = 0; L.ev = []; L.tipShown = null;
   const les = LESSONS[L.i];
   if (view.tableFrame) { view.setCompare(null); view.setPartGhost(null); view.setMarkers([]); $('vcard').hidden = true; }   // leave "your job" mode
+  if (cinema?.active) endCine();
   les.setup();
+  // controls the lesson never asks for stay parked; the Controls chip overrides
+  L.parkManual = false;
+  park(!les.steps.some(s => s.hl && [...document.querySelectorAll(s.hl)].some(e => e.closest('.rail.right'))));
   m.phys = { ...m.pos };
   view.setStock(m.stock); view.setTool(m.tools[m.tool] || null);
   if (!PROGRAMS[m.prog?.name]) { m.prog = null; renderProgram(); }
@@ -274,15 +278,46 @@ function renderLesson() {
   document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
   if (st?.hl) document.querySelectorAll(st.hl).forEach(e => e.classList.add('hl'));
   guides?.show(st ? GUIDES[les.title]?.[L.step] || null : null);
+  syncDock(); renderWatch();
 }
+const TRACKS = [['Basics', 0, 5], ['Setup', 5, 7], ['Cutting', 7, 9], ['Recovery', 9, 11]];
 function renderLessons() {
   const nav = $('lessons');
-  if (!nav.children.length) LESSONS.forEach((l, i) => {
-    const b = document.createElement('button'); b.className = 'p';
-    b.innerHTML = `<span class="n">${i + 1}</span><span class="t">${l.title}</span>`;
-    b.onclick = () => startLesson(i); nav.appendChild(b);
+  if (!nav.children.length) TRACKS.forEach(([name, a, b]) => {
+    const g = document.createElement('div'); g.className = 'track';
+    g.innerHTML = `<span class="tn">${name}</span><div class="tl"></div>`;
+    LESSONS.slice(a, b).forEach((l, j) => {
+      const btn = document.createElement('button'); btn.className = 'p'; btn.title = `${a + j + 1}. ${l.title}`; btn.setAttribute('aria-label', btn.title);
+      btn.onclick = () => startLesson(a + j); g.lastChild.appendChild(btn);
+    });
+    nav.appendChild(g);
   });
-  [...nav.children].forEach((b, i) => { b.classList.toggle('cur', i === L.i); b.classList.toggle('done', L.done.has(i)); });
+  nav.querySelectorAll('.p').forEach((b, i) => { b.classList.toggle('cur', i === L.i); b.classList.toggle('done', L.done.has(i)); });
+  nav.querySelectorAll('.track').forEach((g, k) => {
+    const [name, a, b] = TRACKS[k], cur = L.i >= a && L.i < b;
+    g.classList.toggle('cur', cur); g.firstChild.textContent = cur ? `${name} · ${L.i + 1} of ${LESSONS.length}` : name;
+  });
+}
+/** Park the machine-control rail (true) or open it. */
+function park(on) {
+  document.body.classList.toggle('park', on);
+  $('btnControls').setAttribute('aria-pressed', String(!on));
+  $('modsState').textContent = on ? 'Parked' : 'Open';
+}
+/** Dock follows the lesson: a step that asks for a view rings that mode and names it. */
+function syncDock() {
+  const want = document.querySelector('#modes .hl');
+  const tag = $('dockTag');
+  tag.hidden = !want || want.getAttribute('aria-checked') === 'true';
+  if (!tag.hidden) tag.textContent = `Lesson: switch to ${want.getAttribute('aria-label')}`;
+}
+const shotName = s => s.name.replace(/^[^:]+:\s*/, '').replace(/^./, c => c.toUpperCase());
+/** "Watch it up close": the lesson's first cinema shot, one click from the coach. */
+function renderWatch() {
+  const id = LESSONS[L.i].shots?.[0], s = cinema?.SHOTS.find(q => q.id === id), w = $('watch');
+  w.hidden = !s; if (!s) return;
+  w.innerHTML = `<i class="thumb ${SHOT_GROUP[id]}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><span><b>Watch it up close</b><small>Cinema · ${shotName(s)}</small></span>`;
+  w.onclick = () => playShot(id);
 }
 /** Step feedback: a check pop + soft two-note chime on success, a shake on a mistake. */
 function feedback(kind) {
@@ -410,12 +445,14 @@ function bind() {
   $('btnTouch').onclick = () => { m.touchZ(0); refreshBackplot(); };
   $('mdi').onkeydown = e => { if (e.key === 'Enter' && e.target.value.trim()) { m.mdi(e.target.value.trim()); logEvent({ type: 'mdi', text: e.target.value.trim() }); e.target.value = ''; } };
   document.querySelectorAll('#modes button').forEach(b => b.onclick = () => { view.setMode(b.dataset.mode); syncMode(); });
-  document.querySelectorAll('#cams button').forEach(b => b.onclick = () => setCam(b.dataset.cam));
+  const camMenu = open => { $('cams').hidden = !open; $('btnCam').setAttribute('aria-expanded', open); };
+  $('btnCam').onclick = () => camMenu($('cams').hidden);
+  document.querySelectorAll('#cams button').forEach(b => b.onclick = () => { setCam(b.dataset.cam); $('camName').textContent = b.textContent; camMenu(false); });
+  addEventListener('pointerdown', e => { if (!e.target.closest('.dockcam')) camMenu(false); });
   $('doors').onchange = e => view.setDoors(e.target.checked);
   $('isolate').onchange = e => iso?.set(e.target.checked);
   $('plot').onchange = refreshBackplot;
-  $('btnPrevL').onclick = () => startLesson(L.i - 1);
-  $('btnNextL').onclick = () => startLesson(L.i + 1);
+  $('btnControls').onclick = () => { L.parkManual = true; park(!document.body.classList.contains('park')); };
   $('btnSound').onclick = e => { audio.on = !audio.on; e.currentTarget.setAttribute('aria-pressed', audio.on); };
   const sel = $('progSel');
   sel.innerHTML = '<option value="">Load program…</option>' + Object.keys(PROGRAMS).map(n => `<option>${n}</option>`).join('');
@@ -484,7 +521,8 @@ const NOTES = {
 function syncMode() {
   document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-checked', b.dataset.mode === view.mode));
   $('legend').hidden = view.mode !== 'heat';
-  $('modeNote').textContent = NOTES[view.mode];
+  $('modeNote').textContent = view.mode === 'real' ? '' : NOTES[view.mode];
+  syncDock();
   m.stock.dirty = { x0: 0, y0: 0, x1: m.stock.nx - 1, y1: m.stock.ny - 1 };
   view.stockMesh?.update(true, view.mode === 'heat' ? heatRange() : null);
 }
@@ -714,18 +752,38 @@ async function withCompile(change) {
 }
 
 // ---------------------------------------------------------------- cinema UI
+// Cinema is a mode: the rails and dock step aside and its controls sit in the letterbox bars.
+// Shots that belong to the current lesson come first.
+const SHOT_GROUP = { macroCut: 'macro', chips: 'macro', nose: 'detail', tslots: 'detail', ballscrew: 'inside', belt: 'inside', stepper: 'inside', cabinet: 'inside', screen: 'wide', hero: 'wide', overhead: 'wide', glass: 'wide' };
+function renderShots(active) {
+  const les = LESSONS[L.i].shots || [], card = s => `<button data-shot="${s.id}" class="${s.id === active ? 'on' : ''}" title="${s.fl} mm  f/${s.f}"><i class="thumb ${SHOT_GROUP[s.id]}"></i><small>${shotName(s)}</small></button>`;
+  const group = (name, list, cls = '') => list.length ? `<div class="sg ${cls}"><span class="kicker">${name}</span><div>${list.map(card).join('')}</div></div>` : '';
+  const rest = cinema.SHOTS.filter(s => !les.includes(s.id));
+  $('shots').innerHTML = group('For this lesson', les.map(id => cinema.SHOTS.find(s => s.id === id)).filter(Boolean), 'les')
+    + ['macro', 'detail', 'inside', 'wide'].map(g => group(g, rest.filter(s => SHOT_GROUP[s.id] === g))).join('');
+}
+function playShot(id) {
+  const s = cinema.SHOTS.find(q => q.id === id); if (!s) return;
+  cinema.play(id);
+  document.body.classList.add('cine');
+  $('cineFrom').textContent = `Cinema · from lesson ${L.i + 1}`;
+  $('cineTitle').textContent = shotName(s);
+  $('cineBackText').textContent = `Seen it? Back to ${LESSONS[L.i].title}`;
+  renderShots(id);
+}
+function endCine() { cinema.stop(); document.body.classList.remove('cine'); }
 function buildCinemaUI() {
-  const box = $('shots');
-  box.innerHTML = cinema.SHOTS.map(s => `<button data-shot="${s.id}" title="${s.fl} mm  f/${s.f}">${s.name}</button>`).join('');
-  box.querySelectorAll('button').forEach(b => b.onclick = () => { cinema.play(b.dataset.shot); box.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
-  $('cineExit').onclick = () => { cinema.stop(); box.querySelectorAll('button').forEach(x => x.classList.remove('on')); };
+  $('shots').onclick = e => { const b = e.target.closest('[data-shot]'); if (b) playShot(b.dataset.shot); };
+  $('btnCine').onclick = () => playShot(LESSONS[L.i].shots?.[0] || 'hero');
+  $('cineExit').onclick = $('cineContinue').onclick = endCine;
+  addEventListener('keydown', e => { if (e.key === 'Escape' && cinema.active) endCine(); });
   $('cineRig').onchange = e => { cinema.rigStyle = e.target.value; };
   $('cineBox').onchange = e => { cinema.letterbox = e.target.checked; document.body.classList.toggle('letterbox', !!cinema.active && cinema.letterbox); };
   $('cineLens').onchange = e => { cinema.lens = e.target.checked; };
   const shoot = () => cinema.photo(`${cinema.active?.id || 'free'}_${Date.now().toString(36)}`);
   $('cinePhoto').onclick = shoot;
   addEventListener('keydown', e => { if (e.key === 'p' && !e.target.closest('input, textarea, select')) shoot(); });
-  $('c').addEventListener('pointerdown', () => { if (cinema.active) { cinema.stop(); box.querySelectorAll('button').forEach(x => x.classList.remove('on')); } });
+  $('c').addEventListener('pointerdown', () => { if (cinema.active) endCine(); });
 }
 
 // ---------------------------------------------------------------- engineering UI
