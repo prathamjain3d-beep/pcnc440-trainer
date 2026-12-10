@@ -6,6 +6,8 @@ import { Interp, splitProgram, circularPocket, engrave, MM } from './gcode.js';
 import { MillView, heatColor, THREE } from './view.js';
 import { FX } from './fx.js';
 import { MillAudio } from './audio.js';
+import { createAmbience } from './ambience.js';
+import { PRESETS } from './presets.js';
 import { initSettings } from './settings.js';
 import { buildMakerspace } from './makerspace.js';
 import { createCinema } from './cinema.js';
@@ -101,6 +103,7 @@ G0 Z1
 M30`,
     note: 'Shows what a rapid move into material does.',
   },
+  ...PRESETS,
 };
 
 // --------------------------------------------------------------- setups
@@ -273,8 +276,12 @@ function renderLesson() {
     $('coach').innerHTML = st.say;
   } else {
     $('stepCount').textContent = 'Complete';
-    $('coach').innerHTML = `Lesson complete. <b>${L.mistakes ? L.mistakes + ' warning' + (L.mistakes > 1 ? 's' : '') : 'No mistakes'}</b>. Go to the next lesson, or keep practising here.`;
+    $('coach').innerHTML = `Lesson complete. <b>${L.mistakes ? L.mistakes + ' warning' + (L.mistakes > 1 ? 's' : '') : 'No mistakes'}</b>. Go on to the next lesson, go back, or keep practising here.`;
   }
+  // finished: offer previous / next lesson right on the card
+  $('lessonNav').hidden = !!st;
+  $('btnPrevLesson').hidden = L.i === 0;
+  $('btnNextLesson').hidden = L.i === LESSONS.length - 1;
   $('stepBar').style.width = `${(L.step / les.steps.length) * 100}%`;
   document.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
   if (st?.hl) document.querySelectorAll(st.hl).forEach(e => e.classList.add('hl'));
@@ -338,7 +345,7 @@ function judge() {
   if (st.check) { const w = st.check(E); if (w && w !== L.tipShown) { L.tipShown = w; L.mistakes++; tip(w); feedback('bad'); if (st.restartOn && E.has(st.restartOn)) setTimeout(() => startLesson(L.i), 3500); return; } }
   if (st.done(E)) {
     L.step++; L.ev = []; L.tipShown = null; tip(null); feedback('ok');
-    if (L.step >= les.steps.length) { L.done.add(L.i); renderLessons(); tip('Done. The next lesson is waiting on the left.', 'ok'); }
+    if (L.step >= les.steps.length) { L.done.add(L.i); renderLessons(); tip('Done. Use Next lesson below to carry on.', 'ok'); }
     renderLesson();
   }
 }
@@ -455,9 +462,20 @@ function bind() {
   $('isolate').onchange = e => iso?.set(e.target.checked);
   $('plot').onchange = refreshBackplot;
   $('btnControls').onclick = () => { L.parkManual = true; park(!document.body.classList.contains('park')); };
-  $('btnSound').onclick = e => { audio.on = !audio.on; e.currentTarget.setAttribute('aria-pressed', audio.on); };
+  // sound button opens the mixer: master on/off (machine + makerspace), makerspace level, music level
+  const mixOpen = open => { $('mixer').hidden = !open; $('btnSound').setAttribute('aria-expanded', open); };
+  $('btnPrevLesson').onclick = () => startLesson(L.i - 1);
+  $('btnNextLesson').onclick = () => startLesson(L.i + 1);
+  $('btnSound').onclick = () => { if ($('mixer').hidden) startSound(); mixOpen($('mixer').hidden); };
+  addEventListener('pointerdown', e => { if (!e.target.closest('#mixer, #btnSound')) mixOpen(false); });
+  $('mxOn').onchange = e => { audio.on = e.target.checked; ambience?.set('on', audio.on); $('btnSound').setAttribute('aria-pressed', audio.on); };
+  $('mxRoom').oninput = e => ambience?.set('room', +e.target.value);
+  $('mxMusic').oninput = e => ambience?.set('music', +e.target.value);
   const sel = $('progSel');
-  sel.innerHTML = '<option value="">Load program…</option>' + Object.keys(PROGRAMS).map(n => `<option>${n}</option>`).join('');
+  const opts = names => names.map(n => `<option>${n}</option>`).join('');
+  sel.innerHTML = '<option value="">Load program…</option>'
+    + `<optgroup label="Lessons">${opts(Object.keys(PROGRAMS).filter(n => !PRESETS[n]))}</optgroup>`
+    + `<optgroup label="Showcase">${opts(Object.keys(PRESETS))}</optgroup>`;
   sel.onchange = () => { if (sel.value) loadProgram(sel.value); };
   $('btnEdit').onclick = () => {
     const ed = $('gedit'), editing = !ed.hidden;
@@ -879,9 +897,15 @@ async function boot() {
   setCam('overview');
   syncMode();
   requestAnimationFrame(t => { last = t; loop(t); });
-  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial, iso, job };
+  if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, renderLesson, loadProgram, L, setMaterial, iso, job };
 }
-$('btnBegin').onclick = () => { $('welcome').hidden = true; audio.start(); setTimeout(quickGuide, 400); };
+let ambience = null;
+/** Starts machine audio and the makerspace ambience (needs a user gesture for the AudioContext). */
+function startSound() {
+  audio.start();
+  if (!ambience) { ambience = createAmbience(audio.ctx); $('mxRoom').value = ambience.room; $('mxMusic').value = ambience.music; ambience.set('on', audio.on); ambience.start().catch(err => console.warn('ambience', err)); }
+}
+$('btnBegin').onclick = () => { $('welcome').hidden = true; startSound(); setTimeout(quickGuide, 400); };
 // If the GPU runs out of memory the browser drops the context: remember one profile lighter and reload,
 // instead of leaving a frozen black canvas.
 view.renderer.domElement.addEventListener('webglcontextlost', e => {

@@ -24,7 +24,7 @@ const TIPS = {
   plot: ['Toolpath', 'Draws the programmed path. It fills in as the tool cuts.',
     svg(`<path class="ln dim" d="M20 48c12-30 22 6 34-18s18-14 26-20 12-2 20-4"/><path class="acc a-draw" pathLength="100" d="M20 48c12-30 22 6 34-18s18-14 26-20 12-2 20-4"/>`)],
   isolate: ['Isolate', 'Click a part to show it alone and fade everything else.',
-    svg(`<g class="a-fade"><circle cx="30" cy="32" r="6" class="ln"/><circle cx="90" cy="32" r="6" class="ln"/><circle cx="60" cy="12" r="5" class="ln"/><circle cx="60" cy="52" r="5" class="ln"/></g><circle class="a-pop" cx="60" cy="32" r="9" fill="none" stroke="#e6f05a" stroke-width="2"/>`)],
+    svg(`<g class="a-fade"><circle cx="30" cy="32" r="6" class="ln"/><circle cx="90" cy="32" r="6" class="ln"/><circle cx="60" cy="12" r="5" class="ln"/><circle cx="60" cy="52" r="5" class="ln"/></g><circle class="a-pop" cx="60" cy="32" r="9" fill="none" stroke="#e6f05a" stroke-width="2"/>`), 'Fun to try: toggle it on and off. It may lag a moment the first time.'],
   btnCine: ['Cinema', 'Full-screen close-ups with real lenses and lighting. Esc to come back.',
     svg(`${box}<rect class="a-bar t" x="0" y="0" width="120" height="12" fill="#000"/><rect class="a-bar b" x="0" y="52" width="120" height="12" fill="#000"/>`)],
 };
@@ -38,7 +38,7 @@ export function dockTips() {
   let cur = null;
   const show = el => {
     const t = TIPS[keyOf(el)]; if (!t) return hide();
-    if (cur !== el) { tip.innerHTML = `<div class="dtanim">${t[2]}</div><b>${t[0]}</b><span>${t[1]}</span>`; cur = el; }
+    if (cur !== el) { tip.innerHTML = `<div class="dtanim">${t[2]}</div><b>${t[0]}</b><span>${t[1]}</span>${t[3] ? `<em class="dtfun">${t[3]}</em>` : ''}`; cur = el; }
     tip.hidden = false;
     const d = dock.getBoundingClientRect(), r = el.getBoundingClientRect(), w = tip.offsetWidth;
     const x = Math.max(w / 2 - d.left + 8, Math.min(innerWidth - d.left - w / 2 - 8, r.left + r.width / 2 - d.left));

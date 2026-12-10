@@ -79,7 +79,13 @@
       <span class="badge">PCNC 440</span>
       <span class="site">Operator trainer</span>
       <button class="icon sm" id="btnLook" aria-pressed="false" title="Look and effects settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-      <button class="icon sm" id="btnSound" aria-pressed="true" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <button class="icon sm" id="btnSound" aria-pressed="true" title="Sound and ambience" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+      <div class="mixer panel" id="mixer" hidden aria-label="Sound mixer">
+        <label class="mxrow"><span>Sound</span><input type="checkbox" id="mxOn" checked></label>
+        <label class="mxrow"><span>Voices</span><input type="range" id="mxRoom" min="0" max="1" step="0.01"></label>
+        <label class="mxrow"><span>Music</span><input type="range" id="mxMusic" min="0" max="1" step="0.01"></label>
+        <small>Real recordings, CC0 from Freesound. No background machine noise.</small>
+      </div>
     </div>
     <nav class="lessons" id="lessons" aria-label="Lessons"></nav>
     <h1 id="lessonTitle">Loading</h1>
@@ -89,6 +95,7 @@
       <div class="prog"><i id="stepBar"></i></div>
       <p id="coach" class="say"></p>
       <p id="tip" class="tip" hidden></p>
+      <div class="lessonnav" id="lessonNav" hidden><button class="pill" id="btnPrevLesson">← Previous lesson</button><button class="pill go" id="btnNextLesson">Next lesson →</button></div>
       <button class="watch" id="watch" hidden></button>
     </div>
   </aside>
