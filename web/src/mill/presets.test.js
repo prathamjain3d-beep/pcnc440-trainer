@@ -32,3 +32,11 @@ for (const [name, p] of Object.entries(PRESETS)) {
     assert.ok(/M30\s*$/.test(p.text) || ended, 'program ends with M30');
   });
 }
+
+test('a reset mid-cut clears the cutting history (no phantom load on the next program)', async () => {
+  const { Mill } = await import('./machine.js');
+  const m = new Mill();
+  m.mrrAvg = 330; m.depthHold = 3; m.carryV = 12;
+  m.hardReset();
+  assert.equal(m.mrrAvg, 0); assert.equal(m.depthHold, 0); assert.equal(m.carryV, 0);
+});

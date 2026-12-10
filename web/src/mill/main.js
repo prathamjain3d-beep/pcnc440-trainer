@@ -351,6 +351,19 @@ function judge() {
 }
 
 // ---------------------------------------------------------------- program UI
+/** Showcase programs run straight away: power on, home, clamp the right block and measure the tools the program calls. */
+function prepareShowcase(name) {
+  const p = PRESETS[name], tools = [...new Set([...p.text.matchAll(/T(\d+)\s*M6/g)].map(x => +x[1]))];
+  if (view.tableFrame) { view.setCompare(null); view.setPartGhost(null); view.setMarkers([]); $('vcard').hidden = true; }
+  if (cinema?.active) endCine();
+  setupReady(p.mat, tools);
+  m.phys = { ...m.pos };
+  view.setStock(m.stock); view.setTool(m.tools[m.tool] || null); fx?.clear();
+  loadProgram(name);
+  L.parkManual = true; park(false);   // show the controls so Cycle start is in reach
+  syncControls(); refreshBackplot();
+  toast(`Ready: ${p.mat === 'pine' ? 'pine' : 'aluminium'} block clamped, ${tools.map(t => 'T' + t).join(', ')} measured. Press Cycle start.`);
+}
 function loadProgram(name, text) {
   const p = PROGRAMS[name];
   const src = text ?? p.text;
@@ -476,7 +489,7 @@ function bind() {
   sel.innerHTML = '<option value="">Load program…</option>'
     + `<optgroup label="Lessons">${opts(Object.keys(PROGRAMS).filter(n => !PRESETS[n]))}</optgroup>`
     + `<optgroup label="Showcase">${opts(Object.keys(PRESETS))}</optgroup>`;
-  sel.onchange = () => { if (sel.value) loadProgram(sel.value); };
+  sel.onchange = () => { if (PRESETS[sel.value]) prepareShowcase(sel.value); else if (sel.value) loadProgram(sel.value); };
   $('btnEdit').onclick = () => {
     const ed = $('gedit'), editing = !ed.hidden;
     if (editing) { loadProgram(m.prog?.name || 'edited.ngc', ed.value); }

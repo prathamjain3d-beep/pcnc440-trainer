@@ -52,6 +52,9 @@ export class Mill {
     this.prog = null; this.mode = 'idle'; // idle | jog | mdi | run | hold | wait-tool | wait-spindle | paused
     this.queue = []; this.seg = null;
     this.load = this.emptyLoad();
+    // cutting history: without this a reset mid-cut keeps the old removal rate, and the next step
+    // computes cutting force at 0 RPM (instant "tool broke" / "stall" on the next program)
+    this.mrrAvg = 0; this.depthHold = 0; this.carryV = 0; this.heat = null; this.toolHeat = 0;
     this.temps = { spindle: 22, motor: 22, mx: 22, my: 22, mz: 22, tool: 22, drive: 22 };
     this.t = 0; this.cutTime = 0;
     this.interp = new Interp(this.ctx());
