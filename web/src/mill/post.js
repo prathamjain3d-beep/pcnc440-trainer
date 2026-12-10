@@ -94,6 +94,7 @@ export class Post {
     this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.5, 0.95);
     c.addPass(this.bloom);
     this.dof = new SharedDepthBokehPass(scene, camera, { focus: 1.5, aperture: 0.0016, maxblur: 0.006 }, this.gtao);
+    this.dof.enabled = false;   // off in the working view; cinema enables it for its shots
     c.addPass(this.dof);
     c.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -105,7 +106,7 @@ export class Post {
     this.quality = q;
     const hi = q === 'cinematic';
     this.gtao.enabled = hi || q === 'balanced';
-    this.dof.enabled = hi;
+    if (!hi) this.dof.enabled = false;   // DOF is cinema-only: cinema turns it on per shot; quality never does
     this.bloom.enabled = q !== 'fast';
     this.onQuality?.(q);
   }

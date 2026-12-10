@@ -9,6 +9,7 @@ import { MillAudio } from './audio.js';
 import { initSettings } from './settings.js';
 import { buildMakerspace } from './makerspace.js';
 import { createCinema } from './cinema.js';
+import { dockTips, quickGuide } from './help.js';
 import { createIsolate } from './isolate.js';
 import { initJob } from './job.js';
 import { fitTextures, stepDown } from './device.js';
@@ -316,7 +317,7 @@ const shotName = s => s.name.replace(/^[^:]+:\s*/, '').replace(/^./, c => c.toUp
 function renderWatch() {
   const id = LESSONS[L.i].shots?.[0], s = cinema?.SHOTS.find(q => q.id === id), w = $('watch');
   w.hidden = !s; if (!s) return;
-  w.innerHTML = `<i class="thumb ${SHOT_GROUP[id]}"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><span><b>Watch it up close</b><small>Cinema · ${shotName(s)}</small></span>`;
+  w.innerHTML = `<i class="thumb ${SHOT_GROUP[id]}" ${shotImg(id)}><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></i><span><b>Watch it up close</b><small>Cinema · ${shotName(s)}</small></span>`;
   w.onclick = () => playShot(id);
 }
 /** Step feedback: a check pop + soft two-note chime on success, a shake on a mistake. */
@@ -449,6 +450,7 @@ function bind() {
   $('btnCam').onclick = () => camMenu($('cams').hidden);
   document.querySelectorAll('#cams button').forEach(b => b.onclick = () => { setCam(b.dataset.cam); $('camName').textContent = b.textContent; camMenu(false); });
   addEventListener('pointerdown', e => { if (!e.target.closest('.dockcam')) camMenu(false); });
+  dockTips();
   $('doors').onchange = e => view.setDoors(e.target.checked);
   $('isolate').onchange = e => iso?.set(e.target.checked);
   $('plot').onchange = refreshBackplot;
@@ -754,9 +756,10 @@ async function withCompile(change) {
 // ---------------------------------------------------------------- cinema UI
 // Cinema is a mode: the rails and dock step aside and its controls sit in the letterbox bars.
 // Shots that belong to the current lesson come first.
+const shotImg = id => `style="background-image:url(${import.meta.env.BASE_URL}shots/${id}.webp)"`;   // real frames captured from each shot (public/shots)
 const SHOT_GROUP = { macroCut: 'macro', chips: 'macro', nose: 'detail', tslots: 'detail', ballscrew: 'inside', belt: 'inside', stepper: 'inside', cabinet: 'inside', screen: 'wide', hero: 'wide', overhead: 'wide', glass: 'wide' };
 function renderShots(active) {
-  const les = LESSONS[L.i].shots || [], card = s => `<button data-shot="${s.id}" class="${s.id === active ? 'on' : ''}" title="${s.fl} mm  f/${s.f}"><i class="thumb ${SHOT_GROUP[s.id]}"></i><small>${shotName(s)}</small></button>`;
+  const les = LESSONS[L.i].shots || [], card = s => `<button data-shot="${s.id}" class="${s.id === active ? 'on' : ''}" title="${s.fl} mm  f/${s.f}"><i class="thumb ${SHOT_GROUP[s.id]}" ${shotImg(s.id)}></i><small>${shotName(s)}</small></button>`;
   const group = (name, list, cls = '') => list.length ? `<div class="sg ${cls}"><span class="kicker">${name}</span><div>${list.map(card).join('')}</div></div>` : '';
   const rest = cinema.SHOTS.filter(s => !les.includes(s.id));
   $('shots').innerHTML = group('For this lesson', les.map(id => cinema.SHOTS.find(s => s.id === id)).filter(Boolean), 'les')
@@ -878,7 +881,7 @@ async function boot() {
   requestAnimationFrame(t => { last = t; loop(t); });
   if (import.meta.env.DEV) window.__mill = { m, view, fx, startLesson, loadProgram, L, setMaterial, iso, job };
 }
-$('btnBegin').onclick = () => { $('welcome').hidden = true; audio.start(); };
+$('btnBegin').onclick = () => { $('welcome').hidden = true; audio.start(); setTimeout(quickGuide, 400); };
 // If the GPU runs out of memory the browser drops the context: remember one profile lighter and reload,
 // instead of leaving a frozen black canvas.
 view.renderer.domElement.addEventListener('webglcontextlost', e => {
